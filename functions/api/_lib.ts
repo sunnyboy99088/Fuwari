@@ -1,4 +1,4 @@
-export interface Env { DB: D1Database }
+export interface Env { DB: D1Database; GITHUB_TOKEN?: string; GITHUB_REPOSITORY?: string }
 export interface Admin { id: string; username: string }
 const enc = new TextEncoder();
 export const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
