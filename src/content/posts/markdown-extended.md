@@ -1,95 +1,95 @@
 ---
-title: Markdown Extended Features
+title: Markdown 扩展功能介绍
 published: 2024-05-01
 updated: 2024-11-29
-description: 'Read more about Markdown features in Fuwari'
+description: 了解 Fuwari 支持的 Markdown 扩展功能。
 image: ''
-tags: [Demo, Example, Markdown, Fuwari]
-category: 'Examples'
-draft: false 
+tags: [演示, 示例, Markdown, Fuwari]
+category: 使用示例
+draft: false
 ---
 
-## GitHub Repository Cards
-You can add dynamic cards that link to GitHub repositories, on page load, the repository information is pulled from the GitHub API. 
+## GitHub 仓库卡片
+
+你可以在文章中添加 GitHub 仓库卡片。页面加载时，系统会通过 GitHub API 获取仓库信息并生成卡片。
 
 ::github{repo="Fabrizz/MMM-OnSpotify"}
 
-Create a GitHub repository card with the code `::github{repo="<owner>/<repo>"}`.
+使用以下格式创建 GitHub 仓库卡片：`::github{repo="<用户名>/<仓库名>"}`。
 
 ```markdown
 ::github{repo="saicaca/fuwari"}
 ```
 
-## Admonitions
+## 提示框
 
-Following types of admonitions are supported: `note` `tip` `important` `warning` `caution`
+支持以下类型的提示框：`note`（备注）、`tip`（提示）、`important`（重要）、`warning`（警告）、`caution`（注意）。
 
 :::note
-Highlights information that users should take into account, even when skimming.
+备注：用于展示值得读者留意的信息，即使快速浏览文章也不应忽略。
 :::
 
 :::tip
-Optional information to help a user be more successful.
+提示：提供一些可选建议，帮助读者更顺利地完成操作。
 :::
 
 :::important
-Crucial information necessary for users to succeed.
+重要：展示读者完成操作所必需的关键信息。
 :::
 
 :::warning
-Critical content demanding immediate user attention due to potential risks.
+警告：可能存在风险，需要读者立即关注的内容。
 :::
 
 :::caution
-Negative potential consequences of an action.
+注意：提醒读者某项操作可能带来的负面影响。
 :::
 
-### Basic Syntax
+### 基本语法
 
 ```markdown
 :::note
-Highlights information that users should take into account, even when skimming.
+这里填写备注内容。
 :::
 
 :::tip
-Optional information to help a user be more successful.
+这里填写提示内容。
 :::
 ```
 
-### Custom Titles
+### 自定义标题
 
-The title of the admonition can be customized.
+提示框的标题也可以自定义。
 
-:::note[MY CUSTOM TITLE]
-This is a note with a custom title.
+:::note[自定义标题]
+这是一个带有自定义标题的备注框。
 :::
 
 ```markdown
-:::note[MY CUSTOM TITLE]
-This is a note with a custom title.
+:::note[自定义标题]
+这里填写备注内容。
 :::
 ```
 
-### GitHub Syntax
+### GitHub 提示框语法
 
 > [!TIP]
-> [The GitHub syntax](https://github.com/orgs/community/discussions/16925) is also supported.
+> 同样支持 [GitHub 提示框语法](https://github.com/orgs/community/discussions/16925)。
 
 ```
 > [!NOTE]
-> The GitHub syntax is also supported.
+> 这里填写备注内容。
 
 > [!TIP]
-> The GitHub syntax is also supported.
+> 这里填写提示内容。
 ```
 
-### Spoiler
+### 内容折叠与剧透
 
-You can add spoilers to your text. The text also supports **Markdown** syntax.
+你可以将部分内容设置为折叠状态，文本中也支持 **Markdown** 格式。
 
-The content :spoiler[is hidden **ayyy**]!
+下面这段内容默认会被隐藏：:spoiler[这是隐藏内容，也支持 **Markdown** 格式]！
 
 ```markdown
-The content :spoiler[is hidden **ayyy**]!
-
+这段内容默认隐藏：:spoiler[这里填写隐藏内容]！
 ```
