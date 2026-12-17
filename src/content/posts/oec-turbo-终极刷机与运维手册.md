@@ -30,7 +30,13 @@ oec-turbo-终极刷机与运维手册oec-turbo-终极刷机与运维手册oec-tu
 在这里输入提示内容。
 :::
 
-<iframe src="https://www.bilibili.com/video/BV1jsCHzmEHH/?trackid=web_pegasus_0.router-web-pegasus-2479516-sm4rx.1797551251135.559&amp;spm_id_from=333.1007.tianma.1-1-1.click" title="视频播放器" width="100%" height="450" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+```html
+// 在这里编写代码
+```
+
+
+<iframe src="https://www.bilibili.com/video/BV1jsCHzmEHH?t=8.3" title="视频播放器" width="100%" height="450" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
 > 引用内容
 
 `<section id="auth" class="card login-card"><div class="eyebrow">FUWARI · ADMIN</div><h1 class="card-title" id="authTitle">管理员登录</h1><p class="card-desc" id="authDesc">登录后管理博客分类与标签</p>
