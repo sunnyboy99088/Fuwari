@@ -9,6 +9,30 @@ draft: false
 ---
 oec-turbo-终极刷机与运维手册oec-turbo-终极刷机与运维手册oec-turbo-终极刷机与运维手册oec-turbo-终极刷机与运维手册oec-turbo-终极刷机与运维手册oec-turbo-终极刷机与运维手册
 
+
+:::note
+在这里输入提示内容。
+:::
+
+:::tip
+在这里输入提示内容。
+:::
+
+:::important
+在这里输入提示内容。
+:::
+
+:::warning
+在这里输入提示内容。
+:::
+
+:::caution
+在这里输入提示内容。
+:::
+
+<iframe src="https://www.bilibili.com/video/BV1jsCHzmEHH/?trackid=web_pegasus_0.router-web-pegasus-2479516-sm4rx.1797551251135.559&amp;spm_id_from=333.1007.tianma.1-1-1.click" title="视频播放器" width="100%" height="450" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+> 引用内容
+
 `<section id="auth" class="card login-card"><div class="eyebrow">FUWARI · ADMIN</div><h1 class="card-title" id="authTitle">管理员登录</h1><p class="card-desc" id="authDesc">登录后管理博客分类与标签</p>
 <div id="loginForm"><div class="field"><label for="loginUser">管理员账号</label><input id="loginUser" autocomplete="username" value="admin" placeholder="请输入管理员账号"></div><div class="field"><label for="loginPass">登录密码</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="请输入登录密码"></div><button class="btn-primary wide" id="loginBtn">登录后台</button><div style="text-align:center;margin-top:13px"><button class="text-link" id="showSetup" type="button">首次使用？初始化管理员</button></div></div>
 <div id="setupForm" class="hidden"><div class="field"><label for="setupKey">一次性初始化密钥</label><input id="setupKey" autocomplete="off" placeholder="输入初始化密钥"></div><div class="field"><label for="setupUser">管理员账号</label><input id="setupUser" value="admin" autocomplete="username"></div><div class="field"><label for="setupPass">设置密码（6-12 位）</label><input id="setupPass" type="password" minlength="6" maxlength="12" autocomplete="new-password" placeholder="请输入 6-12 位密码"></div><button class="btn-primary wide" id="setupBtn">创建管理员</button><p class="card-desc" style="margin:12px 0 4px">密码将以 PBKDF2 加盐哈希形式保存在 D1 数据库中。</p><button class="text-link" id="backLogin" type="button">返回登录</button></div><p class="error" id="authError" role="alert"></p></section>
