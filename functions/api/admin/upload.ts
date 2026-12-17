@@ -19,7 +19,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!ext) return fail("仅支持 JPG、PNG、WebP、GIF、AVIF 图片");
   if (file.size <= 0 || file.size > 8 * 1024 * 1024) return fail("图片大小不能超过 8 MB");
   const now = new Date();
-  const key = `uploads/${now.getUTCFullYear()}/${String(now.getUTCMonth()+1).padStart(2,"0")}/${crypto.randomUUID()}.\${ext}`.replace(".\\", ".");
+  const key = `uploads/${now.getUTCFullYear()}/${String(now.getUTCMonth()+1).padStart(2,"0")}/${crypto.randomUUID()}.${ext}`;
   await env.MEDIA.put(key, file.stream(), {
     httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" },
     customMetadata: { originalName: file.name.slice(0, 120) },
