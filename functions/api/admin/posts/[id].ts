@@ -17,7 +17,7 @@ function parsePost(b: Body | null) {
     category: (b.category as string) || "",
     tags: b.tags as string[],
     status: b.status === "published" ? "published" as const : "draft" as const,
-    published: typeof b.published === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(b.published) ? b.published : undefined,
+    published: typeof b.published === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.published) ? b.published : undefined,
   };
 }
 
