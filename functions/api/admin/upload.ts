@@ -24,5 +24,5 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" },
     customMetadata: { originalName: file.name.slice(0, 120) },
   });
-  return json({ ok: true, key, url: `/media/${key}`, size: file.size });
+  return json({ ok: true, key, url: `/api/media?key=${encodeURIComponent(key)}`, size: file.size });
 };
