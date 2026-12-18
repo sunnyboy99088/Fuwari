@@ -132,15 +132,16 @@ function applySiteHue(){const saved=localStorage.getItem("hue");const hue=Number
 let editingCodeThemeId=null;
 let savedCodeThemes=[];
 function buildThemeFromPalette(){
- const colors={"editor.background":$("themeBg").value,"editor.foreground":$("themeFg").value};
- const tokenColors=[
-  {scope:["comment","punctuation.definition.comment"],settings:{foreground:$("themeComment").value,fontStyle:"italic"}},
-  {scope:["string","string.quoted"],settings:{foreground:$("themeString").value}},
-  {scope:["keyword","storage","storage.type"],settings:{foreground:$("themeKeyword").value}},
-  {scope:["entity.name.function","support.function"],settings:{foreground:$("themeFunction").value}},
-  {scope:["constant.numeric","constant.language"],settings:{foreground:$("themeNumber").value}}
- ];
- return {name:$("themeName").value.trim()||"Custom Theme",type:$("themeType").value,colors,tokenColors};
+ let base={};try{base=JSON.parse($("themeJson").value||"{}")}catch{}
+ const colors={...(base.colors||{}),"editor.background":$("themeBg").value,"editor.foreground":$("themeFg").value};
+ const tokenColors=Array.isArray(base.tokenColors)?base.tokenColors.slice():[];
+ const updates=[["comment",$("themeComment").value],["string",$("themeString").value],["keyword",$("themeKeyword").value],["entity.name.function",$("themeFunction").value],["constant.numeric",$("themeNumber").value]];
+ for(const [scope,color] of updates){
+  const existing=tokenColors.find(x=>String(x.scope||"").includes(scope));
+  if(existing)existing.settings={...(existing.settings||{}),foreground:color};
+  else tokenColors.push({scope,settings:{foreground:color}});
+ }
+ return {...base,name:$("themeName").value.trim()||base.name||"Custom Theme",type:$("themeType").value,colors,tokenColors};
 }
 function updateThemePreview(syncJson=true){
  const ids=["themeBg","themeFg","themeComment","themeString","themeKeyword","themeFunction","themeNumber"];
