@@ -70,9 +70,9 @@ try {
   html = rendered.code;
   headings = rendered.metadata.headings || [];
 } catch (error) {
-  const detail = error instanceof Error ? error.stack || error.message : String(error);
-  return new Response("MARKDOWN_RENDER_ERROR: " + detail, {
-    status: 200,
+  console.error("Markdown rendering failed:", error);
+  return new Response("文章内容暂时无法显示，请稍后重试。", {
+    status: 500,
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
   });
 }
