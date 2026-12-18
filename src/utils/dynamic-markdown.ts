@@ -378,11 +378,11 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
     });
     const blockStyles = Array.from(rendered.styles?.values?.() || [])
       .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
-      .filter(Boolean).join("\\n");
+      .filter(Boolean).join("\n");
     const result = await runExpressiveCodeHooks("afterRender", {
       ...context,
       html: runtime.toHtml(rendered.renderedGroupAst),
-      css: [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\\n"),
+      css: [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\n"),
     });
     return { html: result.html || "", css: result.css || "" };
   } catch (error) {
