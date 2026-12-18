@@ -65,8 +65,20 @@ const published = new Date(entry.published_at.replace(" ", "T") + (entry.publish
 const updated = new Date(entry.updated_at.replace(" ", "T") + (entry.updated_at.includes("Z") ? "" : "Z"));
 let html = "";
 let headings: any[] = [];
+let customCodeThemes: Array<{id:string;name:string;theme:Record<string,any>}> = [];
 try {
-  const rendered = await renderDynamicMarkdown(entry.content_markdown || "");
+  const themeRows = await db.prepare("SELECT id,name,theme_json FROM code_themes ORDER BY name COLLATE NOCASE").all();
+  customCodeThemes = (themeRows.results || []).flatMap((row:any) => {
+    try {
+      const theme = JSON.parse(row.theme_json);
+      return [{ id: row.id, name: row.name, theme }];
+    } catch { return []; }
+  });
+} catch (error) {
+  console.error("Custom code themes unavailable:", error);
+}
+try {
+  const rendered = await renderDynamicMarkdown(entry.content_markdown || "", customCodeThemes);
   html = rendered.code;
   headings = rendered.metadata.headings || [];
 } catch (error) {
@@ -141,6 +153,7 @@ const jsonLd = {
           <option value="dracula">Dracula</option><option value="one-dark-pro">One Dark Pro</option>
           <option value="monokai">Monokai</option><option value="nord">Nord</option>
           <option value="tokyo-night">Tokyo Night</option><option value="material-theme-darker">Material Darker</option>
+          {customCodeThemes.map((theme) => <option value={theme.id}>{theme.name}</option>)}
         </select>
       </div>
       <Markdown class="mb-6 markdown-content onload-animation">
