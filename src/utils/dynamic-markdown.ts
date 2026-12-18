@@ -20,13 +20,16 @@ async function getRuntime() {
     const katex = katexModule.default;
     const sanitizeHtml = sanitizeModule.default;
     const createHighlighter = shikiModule.createHighlighter;
+    const bundledLanguages = shikiModule.bundledLanguages || {};
     const createJavaScriptRegexEngine = jsEngineModule.createJavaScriptRegexEngine;
 
-    const supportedLanguages = [
+    const desiredLanguages = [
       "astro", "shellscript", "css", "diff", "docker", "html", "ini",
-      "javascript", "json", "jsx", "markdown", "python", "sql", "text",
+      "javascript", "json", "jsx", "markdown", "python", "sql",
       "toml", "typescript", "tsx", "xml", "yaml", "powershell",
     ];
+    const supportedLanguages = desiredLanguages.filter((language) => Boolean(bundledLanguages[language]));
+    const languageLoaders = supportedLanguages.map((language) => bundledLanguages[language]);
     const aliases: Record<string, string> = {
       js: "javascript", ts: "typescript", sh: "shellscript", bash: "shellscript", shell: "shellscript", dockerfile: "docker",
       yml: "yaml", md: "markdown", ps: "powershell", ps1: "powershell",
@@ -35,7 +38,7 @@ async function getRuntime() {
 
     const highlighter = await createHighlighter({
       themes: ["github-dark"],
-      langs: supportedLanguages,
+      langs: languageLoaders,
       engine: createJavaScriptRegexEngine(),
     });
 
