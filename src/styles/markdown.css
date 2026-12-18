@@ -169,7 +169,6 @@
 /* Worker-safe Markdown renderer: restore Fuwari's original dark code presentation. */
 .custom-md .expressive-code {
     margin: 1rem 0;
-    color: #e1e4e8;
 }
 .custom-md .expressive-code .frame {
     position: relative;
@@ -201,8 +200,7 @@
     overflow: auto;
     border: 0;
     border-radius: 0;
-    background: var(--codeblock-bg) !important;
-    color: #e1e4e8 !important;
+    background: transparent !important;
     font: .875rem/1.5rem 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
     tab-size: 2;
 }
