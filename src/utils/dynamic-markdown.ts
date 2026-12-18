@@ -16,13 +16,11 @@ import { pluginCustomCopyButton } from "../plugins/expressive-code/custom-copy-b
 import { AdmonitionComponent } from "../plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "../plugins/rehype-component-github-card.mjs";
 import { parseDirectiveNode } from "../plugins/remark-directive-rehype.js";
-import { remarkReadingTime } from "../plugins/remark-reading-time.mjs";
 import { remarkExcerpt } from "../plugins/remark-excerpt.js";
 
 const processorPromise = createMarkdownProcessor({
   remarkPlugins: [
     remarkMath,
-    remarkReadingTime,
     remarkExcerpt,
     remarkGithubAdmonitionsToDirectives,
     remarkDirective,
