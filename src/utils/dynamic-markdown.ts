@@ -203,7 +203,7 @@ async function getRuntime() {
     // Keep their language aliases and syntax highlighting consistent with top-level fences.
     md.renderer.rules.fence = (tokens: any[], index: number) => {
       const token = tokens[index];
-      const rawLanguage = token.info.trim().split(/\\s+/)[0].toLowerCase() || "text";
+      const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase() || "text";
       const language = aliases[rawLanguage] || rawLanguage;
       let highlighted: string;
       try {
@@ -218,7 +218,7 @@ async function getRuntime() {
       return '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
         safeLanguage + '">' + safeLanguage +
         '</span><button type="button" class="copy-btn" aria-label="复制代码">⧉</button></div>' +
-        highlighted + "</figure></div>\\n";
+        highlighted + "</figure></div>\n";
     };
 
     md.renderer.rules.heading_open = (tokens: any[], index: number, options: any, env: any, self: any) => {
