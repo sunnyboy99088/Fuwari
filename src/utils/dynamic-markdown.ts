@@ -90,7 +90,7 @@ async function getRuntime() {
           markHue: 250,
         },
       },
-      minSyntaxHighlightingColorContrast: 0,
+      minSyntaxHighlightingColorContrast: 5.5,
       defaultLocale: "zh-CN",
     });
 
@@ -437,7 +437,7 @@ export async function renderDynamicMarkdown(source: string) {
     (_match: string, id: string) => env.katexFragments?.[Number(id)] || ""
   );
   const withExpressiveCode = code.replace(
-    /<div\\b(?=[^>]*data-expressive-code-fragment="(\\d+)")[^>]*>\\s*<\\/div>/g,
+    /<div\b(?=[^>]*data-expressive-code-fragment="(\d+)")[^>]*>\s*<\/div>/g,
     (_match: string, id: string) => expressiveCodeFragments[Number(id)] || ""
   );
   const finalCode = expressiveCodeBaseStyles + withExpressiveCode;
