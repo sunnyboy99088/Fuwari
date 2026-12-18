@@ -69,10 +69,10 @@ const HtmlSourceBlock = Node.create({
   markdownTokenizer: {
     name: "htmlSourceBlock", level: "block",
     start: src => { const i = src.indexOf(":::html"); return i < 0 ? undefined : i; },
-    tokenize(src) { const m = src.match(/^:::html\\s*\\n([\\s\\S]*?)\\n:::(?:\\n|$)/i); return m ? { type: "htmlSourceBlock", raw: m[0], html: m[1] } : undefined; },
+    tokenize(src) { const m = src.match(/^:::html\s*\n([\s\S]*?)\n:::(?:\n|$)/i); return m ? { type: "htmlSourceBlock", raw: m[0], html: m[1] } : undefined; },
   },
   parseMarkdown(token) { return { type: "htmlSourceBlock", attrs: { html: token.html || "" } }; },
-  renderMarkdown(node) { return ":::html\\n" + String(node.attrs.html || "") + "\\n:::"; },
+  renderMarkdown(node) { return ":::html\n" + String(node.attrs.html || "") + "\n:::"; },
 });
 \nconst FencedCodeBlock = CodeBlock.extend({
   addAttributes() { return { ...this.parent?.(), meta: { default: "" } }; },
