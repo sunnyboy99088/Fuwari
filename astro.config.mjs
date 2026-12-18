@@ -23,6 +23,7 @@ import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
+import { codeLanguageAliases } from "./src/config/code-languages.ts";
 
 // https://astro.build/config
 export default defineConfig({
@@ -59,7 +60,11 @@ export default defineConfig({
 		}),
 		expressiveCode({
 			themes: expressiveCodeConfig.themes?.length ? expressiveCodeConfig.themes : [expressiveCodeConfig.theme],
-			shiki: { bundledLangs: ["astro","bash","shellsession","css","diff","dockerfile","html","ini","javascript","js","json","jsx","markdown","md","python","sql","text","toml","ts","typescript","tsx","xml","yaml"] },
+			shiki: {
+        // Leave bundledLangs unrestricted to enable the complete Shiki catalog.
+        // Expressive Code loads grammars on demand; aliases are shared with D1 Markdown.
+        langAlias: codeLanguageAliases,
+      },
 			plugins: [
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),
