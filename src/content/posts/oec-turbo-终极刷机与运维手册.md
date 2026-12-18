@@ -3,7 +3,7 @@ title: "OEC Turbo · 终极刷机与运维手册"
 published: 2026-12-17
 description: "oec-turbo-终极刷机与运维手册"
 image: "https://qian-cdn-x.54laoban.com/static/img/login_image.51ab87a.png"
-tags: []
+tags: ["技术"]
 category: "随笔"
 draft: false
 ---
@@ -109,8 +109,12 @@ $$
 5在这里输入提示内容。
 :::
 
-<iframe width="1337" height="752" src="https://www.youtube.com/embed/-1pSwiCZHsc?list=RD-1pSwiCZHsc" title="林姍姍 - 連鎖反應『Don&#39;t you fight it baby』【動態歌詞Lyrics】" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
+<div class="video-container" style="max-width:960px;aspect-ratio:960/540"><iframe src="https://player.bilibili.com/player.html?bvid=BV1ytCazxEon&amp;page=1" title="视频播放器" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+
+
+
+<div class="video-container" style="max-width:960px;aspect-ratio:960/540"><iframe src="https://www.youtube.com/embed/-1pSwiCZHsc?list=RD-1pSwiCZHsc" title="林姍姍 - 連鎖反應『Don't you fight it baby』【動態歌詞Lyrics】" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 
 
 ![图片说明](/api/media?key=uploads%2F2026%2F12%2Fc35f1b12-3eb3-4e06-a797-229bd5a47d51.webp)
