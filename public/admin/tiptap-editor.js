@@ -1,6 +1,5 @@
 import { Editor, Node, mergeAttributes } from "https://esm.sh/@tiptap/core@3.24.0";
 import StarterKit from "https://esm.sh/@tiptap/starter-kit@3.24.0";
-import Heading from "https://esm.sh/@tiptap/extension-heading@3.24.0";
 import Underline from "https://esm.sh/@tiptap/extension-underline@3.24.0";
 import { TextStyle, Color, BackgroundColor } from "https://esm.sh/@tiptap/extension-text-style@3.24.0";
 import Link from "https://esm.sh/@tiptap/extension-link@3.24.0";
@@ -10,8 +9,24 @@ import { Table, TableRow, TableHeader, TableCell } from "https://esm.sh/@tiptap/
 import { Markdown } from "https://esm.sh/@tiptap/markdown@3.24.0";
 
 const ADMONITIONS = ["note", "tip", "important", "warning", "caution"];
-// Keep heading Markdown parsing independent of Heading's internal option binding.
-const SafeHeading = Heading.extend({
+// Keep heading Markdown parsing independent of Heading's internal opti// Use a standalone heading node instead of Tiptap's Heading extension.
+// This avoids the extension's internal this.options.levels Markdown parser path.
+const SafeHeading = Node.create({
+  name: "heading",
+  group: "block",
+  content: "inline*",
+  defining: true,
+  addAttributes() { return { level: { default: 1, rendered: false } }; },
+  parseHTML() {
+    return [1, 2, 3, 4, 5, 6].map(level => ({
+      tag: "h" + level,
+      attrs: { level },
+    }));
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    const level = Math.min(6, Math.max(1, Number(node.attrs.level) || 1));
+    return ["h" + level, HTMLAttributes, 0];
+  },
   parseMarkdown: (token, helpers) => {
     const level = Math.min(6, Math.max(1, Number(token.depth) || 1));
     return { type: "heading", attrs: { level }, content: helpers.parseInline(token.tokens || []) };
@@ -20,7 +35,7 @@ const SafeHeading = Heading.extend({
     const level = Math.min(6, Math.max(1, Number(node.attrs?.level) || 1));
     return "#".repeat(level) + " " + helpers.renderChildren(node.content || []);
   },
-}).configure({ levels: [1, 2, 3, 4, 5, 6] });
+});
 const FencedCodeBlock = CodeBlock.extend({
   addAttributes() { return { ...this.parent?.(), meta: { default: "" } }; },
   renderHTML({ node, HTMLAttributes }) {
