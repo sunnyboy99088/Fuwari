@@ -1,245 +1,266 @@
-import MarkdownIt from "markdown-it";
-import katex from "katex";
-import sanitizeHtml from "sanitize-html";
-import { createHighlighter } from "shiki";
-import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
-
 interface Heading {
   depth: number;
   slug: string;
   text: string;
 }
 
-const supportedLanguages = [
-  "astro", "bash", "css", "diff", "dockerfile", "html", "ini",
-  "javascript", "json", "jsx", "markdown", "python", "sql", "text",
-  "toml", "typescript", "tsx", "xml", "yaml", "powershell",
-] as const;
+let runtimePromise: Promise<any> | undefined;
 
-let highlighterPromise: ReturnType<typeof createHighlighter> | undefined;
-function getHighlighter() {
-  highlighterPromise ??= createHighlighter({
-    themes: ["github-dark"],
-    langs: [...supportedLanguages],
-    engine: createJavaScriptRegexEngine(),
-  });
-  return highlighterPromise;
-}
+async function getRuntime() {
+  runtimePromise ??= (async () => {
+    const [markdownItModule, katexModule, sanitizeModule, shikiModule, jsEngineModule] = await Promise.all([
+      import("markdown-it"),
+      import("katex"),
+      import("sanitize-html"),
+      import("shiki"),
+      import("shiki/engine/javascript"),
+    ]);
 
-const languageAliases: Record<string, string> = {
-  js: "javascript", ts: "typescript", sh: "bash", shell: "bash",
-  yml: "yaml", md: "markdown", ps: "powershell", ps1: "powershell",
-  txt: "text", plaintext: "text", shellsession: "bash",
-};
+    const MarkdownIt = markdownItModule.default;
+    const katex = katexModule.default;
+    const sanitizeHtml = sanitizeModule.default;
+    const createHighlighter = shikiModule.createHighlighter;
+    const createJavaScriptRegexEngine = jsEngineModule.createJavaScriptRegexEngine;
 
-const markdown = new MarkdownIt({
-  html: true,
-  linkify: true,
-  breaks: false,
-  typographer: false,
-});
+    const supportedLanguages = [
+      "astro", "bash", "css", "diff", "dockerfile", "html", "ini",
+      "javascript", "json", "jsx", "markdown", "python", "sql", "text",
+      "toml", "typescript", "tsx", "xml", "yaml", "powershell",
+    ];
+    const aliases: Record<string, string> = {
+      js: "javascript", ts: "typescript", sh: "bash", shell: "bash",
+      yml: "yaml", md: "markdown", ps: "powershell", ps1: "powershell",
+      txt: "text", plaintext: "text", shellsession: "bash",
+    };
 
-function renderKatex(source: string, displayMode: boolean) {
-  try {
-    return katex.renderToString(source, {
-      displayMode,
-      throwOnError: false,
-      strict: "ignore",
-      trust: false,
-      output: "html",
+    const highlighter = await createHighlighter({
+      themes: ["github-dark"],
+      langs: supportedLanguages,
+      engine: createJavaScriptRegexEngine(),
     });
-  } catch {
-    return markdown.utils.escapeHtml(source);
-  }
+
+    const md = new MarkdownIt({
+      html: true,
+      linkify: true,
+      breaks: false,
+      typographer: false,
+    });
+
+    const katexHtml = (source: string, displayMode: boolean) => {
+      try {
+        return katex.renderToString(source, {
+          displayMode,
+          throwOnError: false,
+          strict: "ignore",
+          trust: false,
+          output: "html",
+        });
+      } catch {
+        return md.utils.escapeHtml(source);
+      }
+    };
+
+    // Inline math: $...$ and \\(...\\)
+    md.inline.ruler.before("escape", "math_inline", (state: any, silent: boolean) => {
+      const start = state.pos;
+      const source = state.src;
+      let close: string;
+      let contentStart: number;
+      if (source.startsWith("\\(", start)) {
+        close = "\\)";
+        contentStart = start + 2;
+      } else {
+        if (source[start] !== "$" || source[start + 1] === "$" || source[start - 1] === "\\") return false;
+        close = "$";
+        contentStart = start + 1;
+      }
+      const end = source.indexOf(close, contentStart);
+      if (end < 0 || end === contentStart || /\\s/.test(source[contentStart]) || /\\s/.test(source[end - 1])) return false;
+      if (!silent) {
+        const token = state.push("math_inline", "span", 0);
+        token.content = source.slice(contentStart, end);
+        token.markup = close;
+      }
+      state.pos = end + close.length;
+      return true;
+    });
+    md.renderer.rules.math_inline = (tokens: any[], index: number) =>
+      '<span class="math-inline">' + katexHtml(tokens[index].content, false) + "</span>";
+
+    // Display math: $$...$$, including single-line formulas, and \\[...\\]
+    md.block.ruler.before("fence", "math_block", (state: any, startLine: number, endLine: number, silent: boolean) => {
+      const first = state.getLines(startLine, startLine + 1, 0, false).trim();
+      const single = first.match(/^\\$\\$(.+)\\$\\$$/);
+      if (single) {
+        if (silent) return true;
+        const token = state.push("math_block", "div", 0);
+        token.block = true;
+        token.content = single[1];
+        token.map = [startLine, startLine + 1];
+        state.line = startLine + 1;
+        return true;
+      }
+      const close = first === "$$" ? "$$" : first === "\\\\[" ? "\\\\]" : "";
+      if (!close) return false;
+      for (let line = startLine + 1; line < endLine; line++) {
+        if (state.getLines(line, line + 1, 0, false).trim() === close) {
+          if (silent) return true;
+          const token = state.push("math_block", "div", 0);
+          token.block = true;
+          token.content = state.getLines(startLine + 1, line, 0, false);
+          token.map = [startLine, line + 1];
+          state.line = line + 1;
+          return true;
+        }
+      }
+      return false;
+    });
+    md.renderer.rules.math_block = (tokens: any[], index: number) =>
+      '<div class="katex-display-container">' + katexHtml(tokens[index].content, true) + "</div>\\n";
+
+    // Fuwari admonitions: :::note, :::tip[custom title], and related types.
+    md.block.ruler.before("fence", "fuwari_admonition", (state: any, startLine: number, endLine: number, silent: boolean) => {
+      const first = state.getLines(startLine, startLine + 1, 0, false).trim();
+      const match = first.match(/^:::(note|tip|important|warning|caution)(?:\\[([^\\]]*)\\]|\\{title=["']([^"']+)["']\\})?\\s*$/i);
+      if (!match) return false;
+      for (let line = startLine + 1; line < endLine; line++) {
+        if (state.getLines(line, line + 1, 0, false).trim() === ":::") {
+          if (silent) return true;
+          const kind = match[1].toLowerCase();
+          const title = match[2] || match[3] || kind.toUpperCase();
+          const body = md.render(state.getLines(startLine + 1, line, 0, false));
+          const token = state.push("html_block", "", 0);
+          token.block = true;
+          token.content = '<blockquote class="admonition bdm-' + kind + '"><span class="bdm-title">' +
+            md.utils.escapeHtml(title) + "</span>" + body + "</blockquote>\\n";
+          token.map = [startLine, line + 1];
+          state.line = line + 1;
+          return true;
+        }
+      }
+      return false;
+    });
+
+    // Fallback for fenced code blocks nested inside admonitions.
+    md.renderer.rules.fence = (tokens: any[], index: number) => {
+      const token = tokens[index];
+      const lang = token.info.trim().split(/\\s+/)[0] || "text";
+      return '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
+        md.utils.escapeHtml(lang) + '">' + md.utils.escapeHtml(lang) +
+        '</span></div><pre><code class="language-' + md.utils.escapeHtml(lang) + '">' +
+        md.utils.escapeHtml(token.content) + "</code></pre></figure></div>\\n";
+    };
+
+    md.renderer.rules.heading_open = (tokens: any[], index: number, options: any, env: any, self: any) => {
+      const token = tokens[index];
+      const headingText = tokens[index + 1]?.content || "";
+      const base = headingText.toLowerCase().normalize("NFKC").trim()
+        .replace(/[`*_~]/g, "")
+        .replace(/[^\\p{L}\\p{N}\\s-]/gu, "")
+        .replace(/\\s+/g, "-").replace(/-+/g, "-") || "section";
+      env.slugCounts ||= new Map<string, number>();
+      const count = env.slugCounts.get(base) || 0;
+      env.slugCounts.set(base, count + 1);
+      const slug = count ? base + "-" + count : base;
+      token.attrSet("id", slug);
+      (env.headings ||= []).push({ depth: Number(token.tag.slice(1)), slug, text: headingText });
+      return self.renderToken(tokens, index, options);
+    };
+
+    md.renderer.rules.link_open = (tokens: any[], index: number, options: any, env: any, self: any) => {
+      const token = tokens[index];
+      const href = token.attrGet("href") || "";
+      if (/^https?:\\/\\//i.test(href)) {
+        token.attrSet("target", "_blank");
+        token.attrSet("rel", "noopener noreferrer");
+      }
+      return self.renderToken(tokens, index, options);
+    };
+
+    const safeHtmlOptions = {
+      allowedTags: [...sanitizeHtml.defaults.allowedTags,
+        "iframe", "video", "source", "form", "input", "select", "option", "button",
+        "label", "details", "summary", "spoiler", "github", "note", "tip", "important",
+        "warning", "caution", "div", "span",
+      ],
+      allowedAttributes: {
+        "*": ["class", "id", "style", "title", "role", "aria-label", "aria-hidden", "data-*"],
+        a: ["href", "name", "target", "rel"],
+        img: ["src", "alt", "width", "height", "loading"],
+        iframe: ["src", "width", "height", "title", "frameborder", "allow", "allowfullscreen", "scrolling", "border", "framespacing"],
+        form: ["action", "method", "name"],
+        input: ["type", "name", "value", "placeholder", "checked", "disabled", "min", "max", "step"],
+        select: ["name", "disabled"],
+        option: ["value", "selected"],
+        button: ["type", "name", "value", "disabled"],
+        label: ["for"],
+        video: ["src", "controls", "width", "height", "poster", "playsinline"],
+        source: ["src", "type"],
+      },
+      allowedIframeHostnames: ["www.youtube.com", "youtube.com", "www.youtube-nocookie.com", "player.bilibili.com", "player.vimeo.com", "v.qq.com"],
+      allowedSchemes: ["http", "https", "mailto", "tel", "data"],
+      allowedStyles: {
+        "*": {
+          color: [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\\([\\d\\s,.%]+\\)$/, /^[a-zA-Z]+$/],
+          "background-color": [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\\([\\d\\s,.%]+\\)$/, /^[a-zA-Z]+$/],
+          "font-weight": [/^[\\w\\s-]+$/],
+          "font-style": [/^[\\w\\s-]+$/],
+          "text-decoration": [/^[\\w\\s-]+$/],
+          opacity: [/^[\\d.]+$/],
+          width: [/^[\\d.%]+$/],
+          height: [/^[\\d.%]+$/],
+          "vertical-align": [/^[\\w\\s-]+$/],
+        },
+      },
+      disallowedTagsMode: "discard",
+    };
+
+    return { md, highlighter, aliases, supportedLanguages, sanitizeHtml, safeHtmlOptions };
+  })();
+  return runtimePromise;
 }
-
-// $inline math$ and \(inline math\)
-markdown.inline.ruler.before("escape", "math_inline", (state, silent) => {
-  const start = state.pos;
-  const source = state.src;
-  let close: string;
-  let contentStart: number;
-  if (source.startsWith("\\(", start)) {
-    close = "\\)";
-    contentStart = start + 2;
-  } else {
-    if (source[start] !== "$" || source[start + 1] === "$" || source[start - 1] === "\\") return false;
-    close = "$";
-    contentStart = start + 1;
-  }
-  const end = source.indexOf(close, contentStart);
-  if (end < 0 || end === contentStart || /\s/.test(source[contentStart]) || /\s/.test(source[end - 1])) return false;
-  if (!silent) {
-    const token = state.push("math_inline", "span", 0);
-    token.content = source.slice(contentStart, end);
-    token.markup = close;
-  }
-  state.pos = end + close.length;
-  return true;
-});
-
-markdown.renderer.rules.math_inline = (tokens, index) =>
-  '<span class="math-inline">' + renderKatex(tokens[index].content, false) + "</span>";
-
-// $$display math$$ and \[display math\]
-markdown.block.ruler.before("fence", "math_block", (state, startLine, endLine, silent) => {
-  const first = state.getLines(startLine, startLine + 1, 0, false).trim();
-  const close = first === "$$" ? "$$" : first === "\\[" ? "\\]" : "";
-  if (!close) return false;
-  for (let line = startLine + 1; line < endLine; line++) {
-    if (state.getLines(line, line + 1, 0, false).trim() === close) {
-      if (silent) return true;
-      const token = state.push("math_block", "div", 0);
-      token.block = true;
-      token.content = state.getLines(startLine + 1, line, 0, false);
-      token.map = [startLine, line + 1];
-      token.markup = close;
-      state.line = line + 1;
-      return true;
-    }
-  }
-  return false;
-});
-
-markdown.renderer.rules.math_block = (tokens, index) =>
-  '<div class="katex-display-container">' + renderKatex(tokens[index].content, true) + "</div>\n";
-
-// Fuwari admonition directives: :::note, :::tip[custom title], etc.
-markdown.block.ruler.before("fence", "fuwari_admonition", (state, startLine, endLine, silent) => {
-  const first = state.getLines(startLine, startLine + 1, 0, false).trim();
-  const match = first.match(/^:::(note|tip|important|warning|caution)(?:\[([^\]]*)\]|\{title=["']([^"']+)["']\})?\s*$/i);
-  if (!match) return false;
-  for (let line = startLine + 1; line < endLine; line++) {
-    if (state.getLines(line, line + 1, 0, false).trim() === ":::") {
-      if (silent) return true;
-      const kind = match[1].toLowerCase();
-      const title = match[2] || match[3] || kind.toUpperCase();
-      const inner = state.getLines(startLine + 1, line, 0, false);
-      const body = markdown.render(inner);
-      const token = state.push("html_block", "", 0);
-      token.block = true;
-      token.content = '<blockquote class="admonition bdm-' + kind + '"><span class="bdm-title">' +
-        markdown.utils.escapeHtml(title) + "</span>" + body + "</blockquote>\n";
-      token.map = [startLine, line + 1];
-      state.line = line + 1;
-      return true;
-    }
-  }
-  return false;
-});
-
-// Fallback for code fences rendered inside admonitions.
-markdown.renderer.rules.fence = (tokens, index) => {
-  const token = tokens[index];
-  const language = token.info.trim().split(/\s+/)[0] || "text";
-  return '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
-    markdown.utils.escapeHtml(language) + '">' + markdown.utils.escapeHtml(language) +
-    '</span></div><pre><code class="language-' + markdown.utils.escapeHtml(language) + '">' +
-    markdown.utils.escapeHtml(token.content) + "</code></pre></figure></div>\n";
-};
-
-markdown.renderer.rules.heading_open = (tokens, index, options, env: any, self) => {
-  const token = tokens[index];
-  const inline = tokens[index + 1];
-  const headingText = inline?.content || "";
-  const base = headingText.toLowerCase().normalize("NFKC").trim()
-    .replace(/[`*_~]/g, "")
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/\s+/g, "-").replace(/-+/g, "-") || "section";
-  env.slugCounts ||= new Map<string, number>();
-  const count = env.slugCounts.get(base) || 0;
-  env.slugCounts.set(base, count + 1);
-  const slug = count ? base + "-" + count : base;
-  token.attrSet("id", slug);
-  (env.headings ||= []).push({ depth: Number(token.tag.slice(1)), slug, text: headingText });
-  return self.renderToken(tokens, index, options);
-};
-
-markdown.renderer.rules.link_open = (tokens, index, options, env, self) => {
-  const token = tokens[index];
-  const href = token.attrGet("href") || "";
-  if (/^https?:\/\//i.test(href)) {
-    token.attrSet("target", "_blank");
-    token.attrSet("rel", "noopener noreferrer");
-  }
-  return self.renderToken(tokens, index, options);
-};
-
-// Sanitize author HTML while allowing common video embeds and the existing article form widgets.
-const safeHtmlOptions: sanitizeHtml.IOptions = {
-  allowedTags: [...sanitizeHtml.defaults.allowedTags,
-    "iframe", "video", "source", "form", "input", "select", "option", "button",
-    "label", "details", "summary", "spoiler", "github", "note", "tip", "important",
-    "warning", "caution", "div", "span",
-  ],
-  allowedAttributes: {
-    "*": ["class", "id", "style", "title", "role", "aria-label", "aria-hidden", "data-*"],
-    a: ["href", "name", "target", "rel"],
-    img: ["src", "alt", "width", "height", "loading"],
-    iframe: ["src", "width", "height", "title", "frameborder", "allow", "allowfullscreen", "scrolling", "border", "framespacing"],
-    form: ["action", "method", "name"],
-    input: ["type", "name", "value", "placeholder", "checked", "disabled", "min", "max", "step"],
-    select: ["name", "disabled"],
-    option: ["value", "selected"],
-    button: ["type", "name", "value", "disabled"],
-    label: ["for"],
-    video: ["src", "controls", "width", "height", "poster", "playsinline"],
-    source: ["src", "type"],
-  },
-  allowedIframeHostnames: ["www.youtube.com", "youtube.com", "www.youtube-nocookie.com", "player.bilibili.com", "player.vimeo.com", "v.qq.com"],
-  allowedSchemes: ["http", "https", "mailto", "tel", "data"],
-  allowedStyles: {
-    "*": {
-      "color": [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\([\d\s,.%]+\)$/, /^[a-zA-Z]+$/],
-      "background-color": [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\([\d\s,.%]+\)$/, /^[a-zA-Z]+$/],
-      "font-weight": [/^[\w\s-]+$/],
-      "font-style": [/^[\w\s-]+$/],
-      "text-decoration": [/^[\w\s-]+$/],
-      "opacity": [/^[\d.]+$/],
-      "width": [/^[\d.%]+$/],
-      "height": [/^[\d.%]+$/],
-      "vertical-align": [/^[\w\s-]+$/],
-    },
-  },
-  disallowedTagsMode: "discard",
-};
 
 export async function renderDynamicMarkdown(source: string) {
+  const { md, highlighter, aliases, supportedLanguages, sanitizeHtml, safeHtmlOptions } = await getRuntime();
+  // Convert GitHub-style alerts to the same Fuwari admonition blocks.
+  const normalized = (source || "").replace(
+    /^> \\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\]\\s*\\r?\\n((?:>.*(?:\\r?\\n|$))*)/gim,
+    (_all: string, type: string, body: string) =>
+      "::: " + type.toLowerCase() + "\\n" +
+      body.split(/\\r?\\n/).map((line: string) => line.replace(/^>\\s?/, "")).join("\\n") + "\\n:::\\n"
+  ).replace(/:::\\s+(note|tip|important|warning|caution)/gi, "::: $1");
+
   const env: { headings?: Heading[]; slugCounts?: Map<string, number> } = {};
-  const tokens = markdown.parse(source || "", env);
-  const highlighter = await getHighlighter();
+  const tokens = md.parse(normalized, env);
 
   for (const token of tokens) {
     if (token.type !== "fence") continue;
-    const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase();
-    const language = languageAliases[rawLanguage] || rawLanguage || "text";
+    const rawLanguage = token.info.trim().split(/\\s+/)[0].toLowerCase();
+    const language = aliases[rawLanguage] || rawLanguage || "text";
     let highlighted: string;
     try {
       highlighted = highlighter.codeToHtml(token.content, {
-        lang: supportedLanguages.includes(language as (typeof supportedLanguages)[number]) ? language : "text",
+        lang: supportedLanguages.includes(language) ? language : "text",
         theme: "github-dark",
       });
     } catch {
       highlighted = highlighter.codeToHtml(token.content, { lang: "text", theme: "github-dark" });
     }
-    const safeLanguage = markdown.utils.escapeHtml(rawLanguage || "text");
+    const safeLanguage = md.utils.escapeHtml(rawLanguage || "text");
     const html = '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
       safeLanguage + '">' + safeLanguage + '</span><button type="button" class="copy-btn" aria-label="复制代码">⧉</button></div>' +
       highlighted + "</figure></div>";
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
-    token.content = html + "\n";
+    token.content = html + "\\n";
     token.info = "";
     token.block = true;
   }
 
-  const rendered = markdown.renderer.render(tokens, markdown.options, env);
+  const rendered = md.renderer.render(tokens, md.options, env);
   const code = sanitizeHtml(rendered, safeHtmlOptions)
-    .replace(/<iframe\b([^>]*)>/gi, '<div class="video-container"><iframe$1>')
-    .replace(/<\/iframe>/gi, "</iframe></div>");
-  return {
-    code,
-    metadata: { headings: env.headings || [] },
-  };
+    .replace(/<iframe\\b([^>]*)>/gi, '<div class="video-container"><iframe$1>')
+    .replace(/<\\/iframe>/gi, "</iframe></div>");
+  return { code, metadata: { headings: env.headings || [] } };
 }
