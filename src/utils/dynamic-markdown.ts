@@ -402,7 +402,11 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
         const blockStyles = Array.from(rendered.styles?.values?.() || [])
           .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
           .filter(Boolean).join("\n");
-        cssParts.push(runtime.baseStyles, runtime.themeStyles, blockStyles);
+        const scopedThemeStyles = String(runtime.themeStyles || "").replace(
+          /:root/g,
+          '.code-theme-variant[data-code-theme="' + theme + '"]'
+        );
+        cssParts.push(runtime.baseStyles, scopedThemeStyles, blockStyles);
         variants.push('<div class="code-theme-variant" data-code-theme="' + theme + '"' + (theme === defaultTheme ? "" : " hidden") + '>' + runtime.toHtml(rendered.renderedGroupAst) + '</div>');
       } catch (error) {
         console.error("Expressive Code theme render failed:", theme, error);
