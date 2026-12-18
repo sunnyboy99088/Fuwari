@@ -159,7 +159,7 @@ function syncVisualToMarkdown(){
   const title=titleNode?titleNode.textContent.trim():"";
   const body=node.cloneNode(true);body.querySelector("[data-fuwari-title]")?.remove();
   const inner=new window.TurndownService({headingStyle:"atx",codeBlockStyle:"fenced",bulletListMarker:"-",emDelimiter:"*"}).turndown(body.innerHTML).trim();
-  return "\\n:::"+kind+(title&&title!==kind.toUpperCase()?" "+title:"")+"\\n"+inner+"\\n:::\\n";
+  return "\n:::"+kind+(title&&title!==kind.toUpperCase()?" "+title:"")+"\n"+inner+"\n:::\n";
  }}); 
  const converted=converter.turndown(wangEditorInstance.getHtml()).trim();
  for(let i=0;i<protectedMarkdownBlocks.length;i++){
