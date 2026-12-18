@@ -15,23 +15,62 @@ const className = Astro.props.class;
 </div>
 
 <script>
-document.addEventListener("click", function (e: MouseEvent) {
+document.addEventListener("click", async function (e: MouseEvent) {
     const target = e.target as Element | null;
     const button = target?.closest(".copy-btn") as HTMLButtonElement | null;
-    if (!button) return;
+    if (!button || button.disabled) return;
+
+    const root = button.closest(".custom-md") || button.closest("article") || document;
+    let status = root.querySelector<HTMLElement>("[data-copy-status]");
+    if (!status) {
+        status = document.createElement("span");
+        status.className = "sr-only";
+        status.setAttribute("data-copy-status", "true");
+        status.setAttribute("role", "status");
+        status.setAttribute("aria-live", "polite");
+        status.setAttribute("aria-atomic", "true");
+        root.appendChild(status);
+    }
 
     const preEle = button.closest(".frame")?.querySelector("pre") || button.closest("pre");
     const codeEle = preEle?.querySelector("code");
     const code = codeEle?.innerText || codeEle?.textContent || "";
-    if (!code) return;
+    if (!code) {
+        status.textContent = "没有找到可复制的代码。";
+        button.setAttribute("aria-label", "没有可复制的代码");
+        return;
+    }
 
-    navigator.clipboard.writeText(code).then(() => {
-        const timeoutId = button.getAttribute("data-timeout-id");
-        if (timeoutId) clearTimeout(parseInt(timeoutId, 10));
+    const originalLabel = button.getAttribute("aria-label") || "复制代码";
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    status.textContent = "正在复制代码。";
+
+    try {
+        if (!navigator.clipboard?.writeText) {
+            throw new Error("Clipboard API is unavailable");
+        }
+        await navigator.clipboard.writeText(code);
         button.classList.add("success");
-        const newTimeoutId = setTimeout(() => button.classList.remove("success"), 1000);
-        button.setAttribute("data-timeout-id", newTimeoutId.toString());
-    }).catch(() => {});
+        button.setAttribute("aria-label", "已复制代码");
+        status.textContent = "代码已复制到剪贴板。";
+
+        const timeoutId = button.getAttribute("data-timeout-id");
+        if (timeoutId) clearTimeout(Number(timeoutId));
+        const newTimeoutId = window.setTimeout(() => {
+            button.classList.remove("success");
+            button.setAttribute("aria-label", originalLabel);
+            button.removeAttribute("data-timeout-id");
+        }, 1500);
+        button.setAttribute("data-timeout-id", String(newTimeoutId));
+    } catch {
+        button.setAttribute("aria-label", "复制失败");
+        status.textContent = "复制失败，请检查浏览器剪贴板权限后重试。";
+        window.setTimeout(() => button.setAttribute("aria-label", originalLabel), 3000);
+    } finally {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+    }
 });
 </script>
 
