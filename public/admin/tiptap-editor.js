@@ -62,7 +62,7 @@ const Admonition = Node.create({
       return { type: "fuwariAdmonition", raw: m[0], kind: m[1].toLowerCase(), title: (m[2] || "").trim(), text: m[3] };
     },
   },
-  parseMarkdown(token, helpers) { return { type: this.name, attrs: { kind: token.kind, title: token.title }, content: helpers.parseBlockChildren(token.text) }; },
+  parseMarkdown(token) { const text = String(token.text || ""); return { type: this.name, attrs: { kind: token.kind, title: token.title }, content: [{ type: "paragraph", content: text ? [{ type: "text", text }] : [] }] }; },
   renderMarkdown(node, helpers) { const body = helpers.renderChildren(node.content || []); return ":::" + node.attrs.kind + (node.attrs.title ? " " + node.attrs.title : "") + "\n" + body + "\n:::"; },
 });
 const MathBlock = Node.create({
