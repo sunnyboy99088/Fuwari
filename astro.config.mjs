@@ -29,7 +29,7 @@ import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-cop
 export default defineConfig({
 	output: "server",
 	adapter: cloudflare({ mode: "directory" }),
-	site: "https://fuwari.vercel.app/",
+	site: "https://fuwari-9j9.pages.dev/",
 	base: "/",
 	trailingSlash: "always",
 	integrations: [
