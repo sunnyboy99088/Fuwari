@@ -8,90 +8,38 @@ let runtimePromise: Promise<any> | undefined;
 
 async function getRuntime() {
   runtimePromise ??= (async () => {
-    const [
-      markdownItModule,
-      katexModule,
-      sanitizeModule,
-      coreModule,
-      hastModule,
-      framesModule,
-      shikiPluginModule,
-      textMarkersModule,
-      collapsibleModule,
-      lineNumbersModule,
-      languageBadgeModule,
-      customCopyModule,
-      configModule,
-    ] = await Promise.all([
+    const [markdownItModule, katexModule, sanitizeModule, shikiModule, jsEngineModule] = await Promise.all([
       import("markdown-it"),
       import("katex"),
       import("sanitize-html"),
-      import("@expressive-code/core"),
-      import("@expressive-code/core/hast"),
-      import("@expressive-code/plugin-frames"),
-      import("@expressive-code/plugin-shiki"),
-      import("@expressive-code/plugin-text-markers"),
-      import("@expressive-code/plugin-collapsible-sections"),
-      import("@expressive-code/plugin-line-numbers"),
-      import("../plugins/expressive-code/language-badge"),
-      import("../plugins/expressive-code/custom-copy-button"),
-      import("../config"),
+      import("shiki"),
+      import("shiki/engine/javascript"),
     ]);
 
     const MarkdownIt = markdownItModule.default;
     const katex = katexModule.default;
     const sanitizeHtml = sanitizeModule.default;
-    const ExpressiveCodeEngine = coreModule.ExpressiveCodeEngine;
-    const toHtml = hastModule.toHtml;
+    const createHighlighter = shikiModule.createHighlighter;
+    const bundledLanguages = shikiModule.bundledLanguages || {};
+    const createJavaScriptRegexEngine = jsEngineModule.createJavaScriptRegexEngine;
+
+    const desiredLanguages = [
+      "astro", "shellscript", "css", "diff", "docker", "html", "ini",
+      "javascript", "json", "jsx", "markdown", "python", "sql",
+      "toml", "typescript", "tsx", "xml", "yaml", "powershell",
+    ];
+    const supportedLanguages = desiredLanguages.filter((language) => Boolean(bundledLanguages[language]));
+    const languageLoaders = supportedLanguages.map((language) => bundledLanguages[language]);
     const aliases: Record<string, string> = {
       js: "javascript", ts: "typescript", sh: "shellscript", bash: "shellscript", shell: "shellscript", dockerfile: "docker",
       yml: "yaml", md: "markdown", ps: "powershell", ps1: "powershell",
-      txt: "text", plaintext: "text", shellsession: "shellsession",
+      txt: "text", plaintext: "text", shellsession: "shellscript", ansi: "text",
     };
-    const expressiveCodeConfig = configModule.expressiveCodeConfig;
-    const expressiveCode = new ExpressiveCodeEngine({
-      themes: [expressiveCodeConfig.theme, expressiveCodeConfig.theme],
-      plugins: [
-        framesModule.pluginFrames({ showCopyToClipboardButton: false }),
-        shikiPluginModule.pluginShiki({ engine: "javascript", langAlias: aliases }),
-        textMarkersModule.pluginTextMarkers(),
-        collapsibleModule.pluginCollapsibleSections(),
-        lineNumbersModule.pluginLineNumbers(),
-        languageBadgeModule.pluginLanguageBadge(),
-        customCopyModule.pluginCustomCopyButton(),
-      ],
-      defaultProps: {
-        wrap: true,
-        overridesByLang: {
-          shellsession: { showLineNumbers: false },
-        },
-      },
-      styleOverrides: {
-        codeBackground: "var(--codeblock-bg)",
-        borderRadius: "0.75rem",
-        borderColor: "none",
-        codeFontSize: "0.875rem",
-        codeFontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-        codeLineHeight: "1.5rem",
-        frames: {
-          editorBackground: "var(--codeblock-bg)",
-          terminalBackground: "var(--codeblock-bg)",
-          terminalTitlebarBackground: "var(--codeblock-topbar-bg)",
-          editorTabBarBackground: "var(--codeblock-topbar-bg)",
-          editorActiveTabBackground: "none",
-          editorActiveTabIndicatorBottomColor: "var(--primary)",
-          editorActiveTabIndicatorTopColor: "none",
-          editorTabBarBorderBottomColor: "var(--codeblock-topbar-bg)",
-          terminalTitlebarBorderBottomColor: "none",
-        },
-        textMarkers: {
-          delHue: 0,
-          insHue: 180,
-          markHue: 250,
-        },
-      },
-      minSyntaxHighlightingColorContrast: 5.5,
-      defaultLocale: "zh-CN",
+
+    const highlighter = await createHighlighter({
+      themes: ["github-dark"],
+      langs: languageLoaders,
+      engine: createJavaScriptRegexEngine(),
     });
 
     const md = new MarkdownIt({
@@ -357,13 +305,13 @@ async function getRuntime() {
       disallowedTagsMode: "discard",
     };
 
-    return { md, expressiveCode, toHtml, sanitizeHtml, safeHtmlOptions };
+    return { md, highlighter, aliases, supportedLanguages, sanitizeHtml, safeHtmlOptions };
   })();
   return runtimePromise;
 }
 
 export async function renderDynamicMarkdown(source: string) {
-  const { md, expressiveCode, toHtml, sanitizeHtml, safeHtmlOptions } = await getRuntime();
+  const { md, highlighter, aliases, supportedLanguages, sanitizeHtml, safeHtmlOptions } = await getRuntime();
   // Convert GitHub-style alerts to the same Fuwari admonition blocks.
   const normalized = (source || "")
     .replace(
@@ -377,53 +325,29 @@ export async function renderDynamicMarkdown(source: string) {
   const env: { headings?: Heading[]; slugCounts?: Map<string, number>; katexFragments?: string[] } = {};
   const tokens = md.parse(normalized, env);
 
-  const expressiveCodeFragments: string[] = [];
-  const expressiveCodeStyles = new Set<string>();
-  let expressiveCodeBaseStyles = "";
   for (const token of tokens) {
     if (token.type !== "fence") continue;
-    const info = token.info.trim();
-    const match = info.match(/^(\S+)?(?:\s+([\s\S]*))?$/);
-    const language = (match?.[1] || "text").toLowerCase();
-    const meta = match?.[2] || "";
+    const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase();
+    const language = aliases[rawLanguage] || rawLanguage || "text";
+    let highlighted: string;
     try {
-      const renderedBlock = await expressiveCode.render({
-        code: token.content,
-        language,
-        meta,
-        locale: "zh-CN",
+      highlighted = highlighter.codeToHtml(token.content, {
+        lang: supportedLanguages.includes(language) ? language : "text",
+        theme: "github-dark",
       });
-      for (const style of renderedBlock.styles) expressiveCodeStyles.add(style);
-      const html = toHtml(renderedBlock.renderedGroupAst);
-      const fragmentId = expressiveCodeFragments.push(html) - 1;
-      token.type = "html_block";
-      token.tag = "";
-      token.nesting = 0;
-      token.content = '<div data-expressive-code-fragment="' + fragmentId + '"></div>\n';
-      token.info = "";
-      token.block = true;
     } catch {
-      // Keep a safe plain-text fallback if a single unsupported language/meta option fails.
-      const safeLanguage = md.utils.escapeHtml(language || "text");
-      const fallback = '<pre class="expressive-code-fallback"><code class="language-' + safeLanguage + '">' +
-        md.utils.escapeHtml(token.content) + "</code></pre>";
-      const fragmentId = expressiveCodeFragments.push(fallback) - 1;
-      token.type = "html_block";
-      token.tag = "";
-      token.nesting = 0;
-      token.content = '<div data-expressive-code-fragment="' + fragmentId + '"></div>\n';
-      token.info = "";
-      token.block = true;
+      highlighted = highlighter.codeToHtml(token.content, { lang: "text", theme: "github-dark" });
     }
-  }
-  if (expressiveCodeFragments.length) {
-    const [baseStyles, themeStyles] = await Promise.all([
-      expressiveCode.getBaseStyles(),
-      expressiveCode.getThemeStyles(),
-    ]);
-    expressiveCodeBaseStyles = '<style data-expressive-code-styles>' +
-      baseStyles + "\n" + themeStyles + "\n" + [...expressiveCodeStyles].join("\n") +
-      "</style>";
+    const safeLanguage = md.utils.escapeHtml(rawLanguage || "text");
+    const html = '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
+      safeLanguage + '">' + safeLanguage + '</span><button type="button" class="copy-btn" aria-label="复制代码">⧉</button></div>' +
+      highlighted + "</figure></div>";
+    token.type = "html_block";
+    token.tag = "";
+    token.nesting = 0;
+    token.content = html + "\n";
+    token.info = "";
+    token.block = true;
   }
 
   const rendered = md.renderer.render(tokens, md.options, env);
@@ -436,10 +360,5 @@ export async function renderDynamicMarkdown(source: string) {
     /<(?:span|div)\b(?=[^>]*data-katex-fragment="(\d+)")[^>]*>\s*<\/(?:span|div)>/g,
     (_match: string, id: string) => env.katexFragments?.[Number(id)] || ""
   );
-  const withExpressiveCode = code.replace(
-    /<div\b(?=[^>]*data-expressive-code-fragment="(\d+)")[^>]*>\s*<\/div>/g,
-    (_match: string, id: string) => expressiveCodeFragments[Number(id)] || ""
-  );
-  const finalCode = expressiveCodeBaseStyles + withExpressiveCode;
-  return { code: finalCode, metadata: { headings: env.headings || [] } };
+  return { code, metadata: { headings: env.headings || [] } };
 }
