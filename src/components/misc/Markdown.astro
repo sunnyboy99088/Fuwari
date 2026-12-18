@@ -1,6 +1,7 @@
 ---
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+import "katex/dist/katex.min.css";
 
 interface Props {
 	class: string;
@@ -22,8 +23,8 @@ document.addEventListener("click", function (e: MouseEvent) {
         const code = Array.from(codeEle?.querySelectorAll(".code:not(summary *)") ?? [])
             .map(el => el.textContent)
             .map(t => t === "\n" ? "" : t)
-            .join("\n");
-        navigator.clipboard.writeText(code);
+            .join("\n") || codeEle?.innerText || codeEle?.textContent || "";
+        navigator.clipboard.writeText(code).catch(() => {});
 
         const timeoutId = target.getAttribute("data-timeout-id");
         if (timeoutId) {
