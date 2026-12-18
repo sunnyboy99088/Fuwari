@@ -142,7 +142,7 @@ function buildThemeFromPalette(){
  ];
  return {name:$("themeName").value.trim()||"Custom Theme",type:$("themeType").value,colors,tokenColors};
 }
-function updateThemePreview(){
+function updateThemePreview(syncJson=true){
  const ids=["themeBg","themeFg","themeComment","themeString","themeKeyword","themeFunction","themeNumber"];
  const values=ids.map(id=>$(id).value);
  $("themePreview").style.background=values[0];$("themePreview").style.color=values[1];
@@ -150,7 +150,7 @@ function updateThemePreview(){
  ["previewString"].forEach(id=>$(id).style.color=values[3]);
  ["previewKeyword","previewKeyword2","previewKeyword3"].forEach(id=>$(id).style.color=values[4]);
  $("previewFunction").style.color=values[5];$("previewNumber").style.color=values[6];
- $("themeJson").value=JSON.stringify(buildThemeFromPalette(),null,2);
+ if(syncJson)$("themeJson").value=JSON.stringify(buildThemeFromPalette(),null,2);
 }
 function applyThemeToEditor(theme){
  $("themeName").value=theme.name||"";$("themeType").value=theme.type==="light"?"light":"dark";
@@ -160,7 +160,7 @@ function applyThemeToEditor(theme){
  $("themeBg").value=pick("editor.background","#1e1e1e");$("themeFg").value=pick("editor.foreground","#d4d4d4");
  const tokenIds=[["themeComment","comment","#6a9955"],["themeString","string","#ce9178"],["themeKeyword","keyword","#569cd6"],["themeFunction","entity.name.function","#dcdcaa"],["themeNumber","constant.numeric","#b5cea8"]];
  for(const [id,scope,fallback] of tokenIds){const c=colorFor(scope,fallback);$(id).value=/^#[0-9a-fA-F]{6}$/.test(c)?c:fallback}
- $("themeJson").value=JSON.stringify(theme,null,2);updateThemePreview();
+ $("themeJson").value=JSON.stringify(theme,null,2);updateThemePreview(false);
 }
 async function loadCodeThemes(){
  try{const d=await api("/api/admin/code-themes");savedCodeThemes=d.themes||[];const box=$("codeThemesList");box.replaceChildren();
