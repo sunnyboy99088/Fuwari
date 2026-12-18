@@ -1,39 +1,39 @@
+---
 export const prerender = false;
-
-export async function GET({ params, locals, request }: any) {
-  const runtime = (locals as any).runtime;
-  const db = runtime?.env?.DB;
-  if (!db) {
-    return new Response(JSON.stringify({ stage: "db-binding", error: "DB binding missing", pathname: new URL(request.url).pathname }), {
-      status: 503,
-      headers: { "content-type": "application/json", "cache-control": "no-store" },
-    });
-  }
-  const slug = params.slug || "";
-  try {
-    const entry = await db.prepare(
-      "SELECT id,slug,title,description,content_markdown,status,published_at FROM posts WHERE slug=?"
-    ).bind(slug).first();
-    return new Response(JSON.stringify({
-      stage: "route-and-d1-ok",
-      pathname: new URL(request.url).pathname,
-      slug,
-      found: !!entry,
-      entry: entry ? { id: entry.id, slug: entry.slug, title: entry.title, status: entry.status, published_at: entry.published_at, content_length: (entry.content_markdown || "").length } : null
-    }), {
-      status: entry ? 200 : 404,
-      headers: { "content-type": "application/json", "cache-control": "no-store" },
-    });
-  } catch (error) {
-    return new Response(JSON.stringify({
-      stage: "d1-query-failed",
-      pathname: new URL(request.url).pathname,
-      slug,
-      error: String(error),
-      stack: error instanceof Error ? error.stack : ""
-    }), {
-      status: 500,
-      headers: { "content-type": "application/json", "cache-control": "no-store" },
-    });
-  }
+const runtime = (Astro.locals as any).runtime;
+const db = runtime?.env?.DB;
+const pathname = Astro.url.pathname;
+const slug = Astro.params.slug || "";
+if (!db) {
+  return new Response(JSON.stringify({ stage: "db-binding", error: "DB binding missing", pathname }), {
+    status: 503,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
 }
+try {
+  const entry = await db.prepare(
+    "SELECT id,slug,title,description,content_markdown,status,published_at FROM posts WHERE slug=?"
+  ).bind(slug).first();
+  return new Response(JSON.stringify({
+    stage: "route-and-d1-ok",
+    pathname,
+    slug,
+    found: !!entry,
+    entry: entry ? { id: entry.id, slug: entry.slug, title: entry.title, status: entry.status, published_at: entry.published_at, content_length: (entry.content_markdown || "").length } : null
+  }), {
+    status: entry ? 200 : 404,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+} catch (error) {
+  return new Response(JSON.stringify({
+    stage: "d1-query-failed",
+    pathname,
+    slug,
+    error: String(error),
+    stack: error instanceof Error ? error.stack : ""
+  }), {
+    status: 500,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+---
