@@ -59,8 +59,7 @@ export default defineConfig({
 		}),
 		expressiveCode({
 			themes: expressiveCodeConfig.themes?.length ? expressiveCodeConfig.themes : [expressiveCodeConfig.theme],
-			shiki: {
-			shiki: {},,
+			shiki: {},
 			plugins: [
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),
