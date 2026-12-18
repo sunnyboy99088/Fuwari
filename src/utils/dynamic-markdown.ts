@@ -30,6 +30,7 @@ const processorPromise = createMarkdownProcessor({
   rehypePlugins: [
     [rehypeExpressiveCode, {
       themes: [expressiveCodeConfig.theme, expressiveCodeConfig.theme],
+      shiki: { bundledLangs: ["astro","bash","shellsession","css","diff","dockerfile","html","ini","javascript","js","json","jsx","markdown","md","python","sql","text","toml","ts","typescript","tsx","xml","yaml"] },
       plugins: [
         pluginCollapsibleSections(),
         pluginLineNumbers(),
