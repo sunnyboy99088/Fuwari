@@ -80,12 +80,14 @@ class TableOfContents extends HTMLElement {
 
     markVisibleSection = (entries: IntersectionObserverEntry[]) => {
         entries.forEach((entry) => {
-            const id = entry.target.children[0]?.getAttribute("id");
+            // Observe the heading element itself. Markdown headings are not
+            // guaranteed to be wrapped in a dedicated section element. 
+            const id = (entry.target as HTMLElement).id;
             const idx = id ? this.headingIdxMap.get(id) : undefined;
             if (idx != undefined)
                 this.active[idx] = entry.isIntersecting;
 
-            if (entry.isIntersecting && this.anchorNavTarget == entry.target.firstChild)
+            if (entry.isIntersecting && this.anchorNavTarget === entry.target)
                 this.anchorNavTarget = null;
         });
 
@@ -163,9 +165,11 @@ class TableOfContents extends HTMLElement {
     fallback = () => {
         if (!this.sections.length) return;
 
+        this.active.fill(false);
         for (let i = 0; i < this.sections.length; i++) {
-            let offsetTop = this.sections[i].getBoundingClientRect().top;
-            let offsetBottom = this.sections[i].getBoundingClientRect().bottom;
+            const rect = this.sections[i].getBoundingClientRect();
+            const offsetTop = rect.top;
+            const offsetBottom = rect.bottom;
 
             if (this.isInRange(offsetTop, 0, window.innerHeight)
                 || this.isInRange(offsetBottom, 0, window.innerHeight)
@@ -241,17 +245,18 @@ class TableOfContents extends HTMLElement {
         for (let i = 0; i < this.tocEntries.length; i++) {
             const id = decodeURIComponent(this.tocEntries[i].hash?.substring(1));
             const heading = document.getElementById(id);
-            const section = heading?.parentElement;
-            if (heading instanceof HTMLElement && section instanceof HTMLElement) {
+            if (heading instanceof HTMLElement) {
                 this.headings[i] = heading;
-                this.sections[i] = section;
+                // Track the actual heading, not its parent: the parent may be
+                // the entire .prose container shared by every heading.
+                this.sections[i] = heading;
                 this.headingIdxMap.set(id, i);
             }
         }
         this.active = new Array(this.tocEntries.length).fill(false);
 
-        this.sections.forEach((section) =>
-            this.observer.observe(section)
+        this.sections.forEach((heading) =>
+            this.observer.observe(heading)
         );
 
         this.fallback();
@@ -259,8 +264,8 @@ class TableOfContents extends HTMLElement {
     };
 
     disconnectedCallback() {
-        this.sections.forEach((section) =>
-            this.observer.unobserve(section)
+        this.sections.forEach((heading) =>
+            this.observer.unobserve(heading)
         );
         this.observer.disconnect();
         this.tocEl?.removeEventListener("click", this.handleAnchorClick);
