@@ -397,9 +397,8 @@ function renderCategorySuggestions(){
  box.classList.remove("hidden");$("categoryPickerToggle").setAttribute("aria-expanded","true");
 }
 function closeCategorySuggestions(){$("categorySuggestions").classList.add("hidden");$("categoryPickerToggle").setAttribute("aria-expanded","false")}
-$("postCategory").addEventListener("focus",()=>{refreshArticleTaxonomy();renderCategorySuggestions()});
-$("postCategory").addEventListener("click",()=>{if($("categorySuggestions").classList.contains("hidden"))renderCategorySuggestions()});
-$("postCategory").addEventListener("input",()=>{if(!$("categorySuggestions").classList.contains("hidden"))renderCategorySuggestions()});
+$("postCategory").addEventListener("click",()=>{if($("categorySuggestions").classList.contains("hidden")){refreshArticleTaxonomy();renderCategorySuggestions()}else closeCategorySuggestions()});
+$("postCategory").addEventListener("input",()=>{if($("categorySuggestions").classList.contains("hidden")){refreshArticleTaxonomy();renderCategorySuggestions()}else renderCategorySuggestions()});
 $("postCategory").addEventListener("keydown",event=>{if(event.key==="Escape")closeCategorySuggestions()});
 $("categoryPickerToggle").addEventListener("click",()=>{if($("categorySuggestions").classList.contains("hidden")){$("postCategory").focus();refreshArticleTaxonomy();renderCategorySuggestions()}else closeCategorySuggestions()});
 document.addEventListener("pointerdown",event=>{if(!$("categorySuggestions").contains(event.target)&&event.target!==$("postCategory")&&!$("categoryPickerToggle").contains(event.target))closeCategorySuggestions()});
@@ -428,9 +427,8 @@ function renderTagSuggestions(){
  box.classList.remove("hidden");
 }
 function closeTagSuggestions(){$("tagSuggestions").classList.add("hidden")}
-$("postTags").addEventListener("focus",()=>{refreshArticleTaxonomy();renderTagSuggestions()});
-$("postTags").addEventListener("click",()=>{if($("tagSuggestions").classList.contains("hidden"))renderTagSuggestions()});
-$("postTags").addEventListener("input",()=>{if(!$("tagSuggestions").classList.contains("hidden"))renderTagSuggestions()});
+$("postTags").addEventListener("click",()=>{if($("tagSuggestions").classList.contains("hidden")){refreshArticleTaxonomy();renderTagSuggestions()}else closeTagSuggestions()});
+$("postTags").addEventListener("input",()=>{if($("tagSuggestions").classList.contains("hidden")){refreshArticleTaxonomy();renderTagSuggestions()}else renderTagSuggestions()});
 $("postTags").addEventListener("keydown",event=>{if(event.key==="Escape")closeTagSuggestions()});
 document.addEventListener("pointerdown",event=>{if(!$("postEditor").contains(event.target)||!$("tagSuggestions").contains(event.target)&&event.target!==$("postTags"))closeTagSuggestions()});
 
