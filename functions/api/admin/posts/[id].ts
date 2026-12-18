@@ -53,13 +53,14 @@ export const onRequestPatch: PagesFunction<Env> = async ({ request, env, params 
   if (!originOK(request)) return fail("请求来源无效", 403);
   if (!await requireAdmin(request, env)) return fail("请先登录", 401);
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body || (typeof body.is_pinned !== "boolean" && typeof body.is_featured !== "boolean")) return fail("标记参数无效");
+  if (!body || (typeof body.is_pinned !== "boolean" && typeof body.is_featured !== "boolean" && body.status !== "published")) return fail("标记参数无效");
   const current = await env.DB.prepare("SELECT id FROM posts WHERE id=?").bind(params.id).first();
   if (!current) return fail("文章不存在", 404);
   const updates: string[] = [];
   const values: number[] = [];
   if (typeof body.is_pinned === "boolean") { updates.push("is_pinned=?"); values.push(body.is_pinned ? 1 : 0); }
   if (typeof body.is_featured === "boolean") { updates.push("is_featured=?"); values.push(body.is_featured ? 1 : 0); }
+  if (body.status === "published") { updates.push("status='published'"); updates.push("published_at=COALESCE(published_at,datetime('now'))"); }
   await env.DB.prepare("UPDATE posts SET " + updates.join(",") + ",updated_at=datetime('now') WHERE id=?").bind(...values, params.id).run();
   return json({ ok: true });
 };
