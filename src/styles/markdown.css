@@ -298,3 +298,29 @@
     box-sizing: border-box;
     -webkit-overflow-scrolling: touch;
 }
+
+
+/* Markdown body images: responsive, visible and independent of prose theme defaults. */
+.custom-md img {
+    display: block;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    margin: 1.25rem auto;
+    border-radius: .65rem;
+    object-fit: contain;
+}
+.custom-md p > img:only-child {
+    margin-top: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+.custom-md figure {
+    max-width: 100%;
+    margin: 1.25rem auto;
+}
+.custom-md figcaption {
+    margin-top: .5rem;
+    color: var(--meta-label);
+    text-align: center;
+    font-size: .875rem;
+}
