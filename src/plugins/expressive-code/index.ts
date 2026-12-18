@@ -13,3 +13,5 @@ export type {
 
 export { pluginCustomCopyButton } from "./custom-copy-button";
 export { pluginLanguageBadge } from "./language-badge";
+
+export { createExpressiveCodePlugins } from "./native-plugins";
