@@ -128,7 +128,7 @@ async function ensureTiptap(){
 async function loadVisualFromMarkdown(){try{const ed=await ensureTiptap();ed.setMarkdown($("postMarkdown").value||"");return true}catch(e){$("editorError").textContent="编辑器加载失败："+e.message;return false}}
 function syncVisualToMarkdown(){if(!tiptapInstance)return false;$("postMarkdown").value=tiptapInstance.getMarkdown();return true}
 function setEditorMaximized(enabled){const panel=$("postEditor"),button=$("maximizeEditor");panel.classList.toggle("is-maximized",!!enabled);document.body.classList.toggle("editor-maximized",!!enabled);button.textContent=enabled?"↙ 退出最大化":"⛶ 最大化编辑";button.setAttribute("aria-pressed",String(!!enabled));if(enabled){setTimeout(()=>tiptapInstance?.focus(),80)}}
-$("maximizeEditor").onclick=()=>setEditorMaximized(!$ ("postEditor").classList.contains("is-maximized"));
+$("maximizeEditor").onclick=()=>setEditorMaximized(!$("postEditor").classList.contains("is-maximized"));
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("postEditor").classList.contains("is-maximized"))setEditorMaximized(false)});
 function resetEditor(){editingPostId=null;$("editorTitle").textContent="新建文章";["postTitle","postSlug","postDescription","postCategory","postTags","postCover","postMarkdown"].forEach(id=>$(id).value="");$("postStatus").value="draft";$("postPublished").value=new Date().toISOString().slice(0,10);$("saveHint").textContent="";$("editorError").textContent="";$("postEditor").classList.remove("hidden");$("postTitle").focus();loadVisualFromMarkdown()}
 $("newPostBtn").onclick=resetEditor;$("closeEditor").onclick=()=>{$("postEditor").classList.add("hidden");setEditorMaximized(false)};
