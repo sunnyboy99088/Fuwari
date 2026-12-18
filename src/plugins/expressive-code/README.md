@@ -4,12 +4,12 @@ The CMS Markdown renderer exposes an application-level lifecycle API for trusted
 local plugins. It complements the native `definePlugin()` hooks provided by
 Expressive Code; it does not replace or monkey-patch the upstream plugin API.
 
-Import the public API from `src/plugins/expressive-code`:
+Import the public API from `src/plugins/expressive-code`. Put your plugin module import in `register.ts`; that bootstrap is loaded before CMS Markdown rendering:
 
 ```ts
 import { registerExpressiveCodePlugin } from "@/plugins/expressive-code";
 
-registerExpressiveCodePlugin({
+// src/plugins/expressive-code/my-code-enhancer.ts\nregisterExpressiveCodePlugin({
   name: "my-code-enhancer",
   priority: 20,
   hooks: {
@@ -28,7 +28,7 @@ registerExpressiveCodePlugin({
 });
 ```
 
-## Lifecycle
+Then add `import "./my-code-enhancer";` to `register.ts`.\n\n## Lifecycle
 
 - `beforeRender`: inspect or transform `code`, `language`, `meta`, and `locale`.
 - `afterRender`: inspect or transform rendered `html` and generated `css`.
