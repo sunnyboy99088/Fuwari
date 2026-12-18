@@ -114,10 +114,11 @@ class TableOfContents extends HTMLElement {
         if (min > max) {
             this.activeIndicator?.setAttribute("style", `opacity: 0`);
         } else {
-            let parentOffset = this.tocEl?.getBoundingClientRect().top || 0;
-            let scrollOffset = this.tocEl?.scrollTop || 0;
-            let top = this.tocEntries[min].getBoundingClientRect().top - parentOffset + scrollOffset;
-            let bottom = this.tocEntries[max].getBoundingClientRect().bottom - parentOffset + scrollOffset;
+            // The indicator is absolutely positioned inside this custom element,
+            // so calculate coordinates relative to this element (not the scroll wrapper).
+            let parentOffset = this.getBoundingClientRect().top;
+            let top = this.tocEntries[min].getBoundingClientRect().top - parentOffset;
+            let bottom = this.tocEntries[max].getBoundingClientRect().bottom - parentOffset;
             this.activeIndicator?.setAttribute("style", `top: ${top}px; height: ${bottom - top}px`);
         }
     };
