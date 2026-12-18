@@ -74,7 +74,7 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
     <button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="strike"><s>S</s></button>
     <label class="tip-color-control" title="文字颜色">文字色 <input type="color" id="tipTextColor" value="#222222" aria-label="文字颜色"></label><label class="tip-color-control" title="文字背景色">背景色 <input type="color" id="tipBackgroundColor" value="#fff2a8" aria-label="文字背景色"></label><button type="button" id="tipClearColors">清除颜色</button>
     <button type="button" data-cmd="bullet">无序列表</button><button type="button" data-cmd="ordered">有序列表</button><button type="button" data-cmd="blockquote">引用</button><button type="button" data-cmd="inlineCode"><code>行内代码</code></button><button type="button" data-cmd="code">代码块</button><button type="button" data-cmd="table">表格</button><button type="button" data-cmd="link">链接</button>
-    <button type="button" id="htmlSourceBtn">HTML 源码</button><button type="button" data-cmd="githubCard">插入 GitHub 仓库卡片</button><button type="button" data-cmd="admonition">提示框</button><button type="button" data-cmd="math">公式</button><button type="button" data-cmd="video">视频</button><button type="button" id="tiptapImageBtn">图片</button>
+    <button type="button" id="htmlSourceBtn">HTML 源码</button><button type="button" data-cmd="githubCard">插入 GitHub 仓库卡片</button><button type="button" data-cmd="admonition">提示框</button><button type="button" data-cmd="math">公式</button><button type="button" data-cmd="video">视频</button><button type="button" id="tiptapImageBtn">上传图片</button><button type="button" id="networkImageBtn">网络图片</button>
   </div>
   <div id="tiptapEditor" class="tiptap-editor" aria-label="文章正文编辑区"></div>
   <div class="tiptap-foot"><span>内容以 Fuwari Markdown 格式保存；图片上传至原有 R2。</span><span id="wordCount">0 字</span></div>
@@ -263,6 +263,18 @@ document.querySelectorAll("[data-cmd]").forEach(btn=>btn.addEventListener("click
  else if(cmd==="video"){openVideoDialog()}
 }));
 $("tiptapImageBtn").onclick=()=>$("bodyImageFile").click();
+$("networkImageBtn").onclick=()=>{
+ const input=prompt("请输入网络图片地址（仅支持 http:// 或 https://）","https://");
+ if(input===null)return;
+ let src;
+ try{const u=new URL(input.trim());if(!["http:","https:"].includes(u.protocol))throw Error();src=u.href;}
+ catch{$("editorError").textContent="图片地址无效，请输入完整的 http:// 或 https:// 图片链接。";return;}
+ const alt=prompt("请输入图片说明（可选）","图片说明")??"";
+ if(!tiptapInstance){$("editorError").textContent="编辑器尚未就绪，请稍后重试。";return;}
+ tiptapInstance.insertImage(src,alt);
+ $("editorError").textContent="";
+ $("uploadHint").textContent="网络图片已插入正文；保存后将直接引用该图片地址。";
+};
 async function uploadBodyImage(file){const hint=$("uploadHint");hint.textContent="正在压缩并上传正文图片…";try{const compressed=await compressImage(file);const form=new FormData();form.append("file",compressed);const r=await fetch("/api/admin/upload",{method:"POST",credentials:"same-origin",body:form});const d=await r.json();if(!r.ok)throw Error(d.error||"上传失败");if(tiptapInstance)tiptapInstance.insertImage(d.url,"图片说明");hint.textContent="正文图片上传成功，"+Math.round(d.size/1024)+" KB"}catch(e){hint.textContent=e.message}}
 $("bodyImageFile").onchange=async()=>{const file=$("bodyImageFile").files[0];if(file){await ensureTiptap();await uploadBodyImage(file);}$("bodyImageFile").value=""};
 $("uploadCover").onclick=()=>$("coverFile").click();
