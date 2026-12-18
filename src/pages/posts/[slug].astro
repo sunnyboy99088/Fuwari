@@ -1,140 +1,39 @@
----
-import License from "@components/misc/License.astro";
-import Markdown from "@components/misc/Markdown.astro";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getPostUrlBySlug } from "@utils/url-utils";
-import { Icon } from "astro-icon/components";
-import { licenseConfig } from "src/config";
-import ImageWrapper from "../../components/misc/ImageWrapper.astro";
-import PostMetadata from "../../components/PostMeta.astro";
-import { profileConfig, siteConfig } from "../../config";
-import { formatDateToYYYYMMDD } from "../../utils/date-utils";
-import { renderDynamicMarkdown } from "../../utils/dynamic-markdown";
-
 export const prerender = false;
 
-// CMS 内容每次请求都从 D1 读取，禁止浏览器和边缘缓存旧页面。
-Astro.response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-Astro.response.headers.set("Pragma", "no-cache");
-
-interface PostRow {
-  id: string;
-  slug: string;
-  title: string;
-  description: string | null;
-  content_markdown: string;
-  cover_image: string | null;
-  category: string | null;
-  tags_json: string | null;
-  published_at: string;
-  updated_at: string;
+export async function GET({ params, locals, request }: any) {
+  const runtime = (locals as any).runtime;
+  const db = runtime?.env?.DB;
+  if (!db) {
+    return new Response(JSON.stringify({ stage: "db-binding", error: "DB binding missing", pathname: new URL(request.url).pathname }), {
+      status: 503,
+      headers: { "content-type": "application/json", "cache-control": "no-store" },
+    });
+  }
+  const slug = params.slug || "";
+  try {
+    const entry = await db.prepare(
+      "SELECT id,slug,title,description,content_markdown,status,published_at FROM posts WHERE slug=?"
+    ).bind(slug).first();
+    return new Response(JSON.stringify({
+      stage: "route-and-d1-ok",
+      pathname: new URL(request.url).pathname,
+      slug,
+      found: !!entry,
+      entry: entry ? { id: entry.id, slug: entry.slug, title: entry.title, status: entry.status, published_at: entry.published_at, content_length: (entry.content_markdown || "").length } : null
+    }), {
+      status: entry ? 200 : 404,
+      headers: { "content-type": "application/json", "cache-control": "no-store" },
+    });
+  } catch (error) {
+    return new Response(JSON.stringify({
+      stage: "d1-query-failed",
+      pathname: new URL(request.url).pathname,
+      slug,
+      error: String(error),
+      stack: error instanceof Error ? error.stack : ""
+    }), {
+      status: 500,
+      headers: { "content-type": "application/json", "cache-control": "no-store" },
+    });
+  }
 }
-
-const db = (Astro.locals as any).runtime?.env?.DB;
-if (!db) {
-  return new Response("内容服务暂不可用：D1 数据库绑定未加载。", {
-    status: 503,
-    headers: { "cache-control": "no-store" },
-  });
-}
-
-// Astro decodes a single dynamic path segment before exposing it in params.
-const slug = Astro.params.slug || "";
-const entry = await db.prepare(
-  "SELECT id,slug,title,description,content_markdown,cover_image,category,tags_json,published_at,updated_at FROM posts WHERE slug=? AND status='published' AND published_at IS NOT NULL"
-).bind(slug).first<PostRow>();
-
-if (!entry) {
-  return new Response("文章不存在", { status: 404 });
-}
-
-const [previous, next] = await Promise.all([
-  db.prepare("SELECT slug,title FROM posts WHERE status='published' AND published_at IS NOT NULL AND datetime(published_at)>datetime(?) ORDER BY datetime(published_at) ASC LIMIT 1").bind(entry.published_at).first<{slug:string;title:string}>(),
-  db.prepare("SELECT slug,title FROM posts WHERE status='published' AND published_at IS NOT NULL AND datetime(published_at)<datetime(?) ORDER BY datetime(published_at) DESC LIMIT 1").bind(entry.published_at).first<{slug:string;title:string}>(),
-]);
-
-let tags: string[] = [];
-try {
-  const parsed = JSON.parse(entry.tags_json || "[]");
-  if (Array.isArray(parsed)) tags = parsed.filter((tag): tag is string => typeof tag === "string");
-} catch {}
-
-const published = new Date(entry.published_at.replace(" ", "T") + (entry.published_at.includes("Z") ? "" : "Z"));
-const updated = new Date(entry.updated_at.replace(" ", "T") + (entry.updated_at.includes("Z") ? "" : "Z"));
-const { code: html, metadata } = await renderDynamicMarkdown(entry.content_markdown || "");
-const headings = metadata.headings || [];
-const words = (entry.content_markdown || "").replace(/\`{1,3}[^\`]*\`{1,3}/g, "").trim().split(/\s+/).filter(Boolean).length;
-const minutes = Math.max(1, Math.round(words / 200));
-
-const post = {
-  slug: entry.slug,
-  data: {
-    title: entry.title,
-    description: entry.description || "",
-    image: entry.cover_image || "",
-    category: entry.category || null,
-    tags,
-    published,
-    updated: Number.isNaN(updated.getTime()) ? undefined : updated,
-    lang: siteConfig.lang,
-    nextSlug: next?.slug || "",
-    nextTitle: next?.title || "",
-    prevSlug: previous?.slug || "",
-    prevTitle: previous?.title || "",
-  },
-};
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  headline: post.data.title,
-  description: post.data.description || post.data.title,
-  keywords: post.data.tags,
-  author: { "@type": "Person", name: profileConfig.name, url: Astro.site },
-  datePublished: formatDateToYYYYMMDD(published),
-  inLanguage: siteConfig.lang.replace("_", "-"),
-};
----
-<MainGridLayout banner={post.data.image} ogImage={post.data.image} title={post.data.title} description={post.data.description} lang={post.data.lang} setOGTypeArticle={true} headings={headings}>
-  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
-  <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
-    <div id="post-container" class="card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full">
-      <div class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation">
-        <div class="flex flex-row items-center">
-          <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-            <Icon name="material-symbols:notes-rounded"></Icon>
-          </div>
-          <div class="text-sm">字数：{words} {i18n(I18nKey.wordsCount)}</div>
-        </div>
-        <div class="flex flex-row items-center">
-          <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-            <Icon name="material-symbols:schedule-outline-rounded"></Icon>
-          </div>
-          <div class="text-sm">阅读时长：{minutes} {i18n(minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}</div>
-        </div>
-      </div>
-      <div class="relative onload-animation">
-        <div data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title" class="transition w-full block font-bold mb-3 text-3xl md:text-[2.25rem]/[2.75rem] text-black/90 dark:text-white/90 md:before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)] before:absolute before:top-[0.75rem] before:left-[-1.125rem]">{post.data.title}</div>
-      </div>
-      <div class="onload-animation">
-        <PostMetadata class="mb-5" published={published} updated={post.data.updated} tags={tags} category={post.data.category}></PostMetadata>
-        {!post.data.image && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
-      </div>
-      {post.data.image && <ImageWrapper id="post-cover" src={post.data.image} basePath="content/posts/" class="mb-8 rounded-xl banner-container onload-animation"/>}
-      <Markdown class="mb-6 markdown-content onload-animation">
-        <Fragment set:html={html} />
-      </Markdown>
-      {licenseConfig.enable && <License title={post.data.title} slug={post.slug} pubDate={published} class="mb-6 rounded-xl license-container onload-animation"></License>}
-    </div>
-  </div>
-  <div class="flex flex-col md:flex-row justify-between mb-4 gap-4 overflow-hidden w-full">
-    <a href={post.data.nextSlug ? getPostUrlBySlug(post.data.nextSlug) : "#"} class:list={["w-full font-bold overflow-hidden active:scale-95", {"pointer-events-none": !post.data.nextSlug}]}>
-      {post.data.nextSlug && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-start gap-4"><Icon name="material-symbols:chevron-left-rounded" class="text-[2rem] text-[var(--primary)]"/><div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">{post.data.nextTitle}</div></div>}
-    </a>
-    <a href={post.data.prevSlug ? getPostUrlBySlug(post.data.prevSlug) : "#"} class:list={["w-full font-bold overflow-hidden active:scale-95", {"pointer-events-none": !post.data.prevSlug}]}>
-      {post.data.prevSlug && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-end gap-4"><div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">{post.data.prevTitle}</div><Icon name="material-symbols:chevron-right-rounded" class="text-[2rem] text-[var(--primary)]"/></div>}
-    </a>
-  </div>
-</MainGridLayout>
