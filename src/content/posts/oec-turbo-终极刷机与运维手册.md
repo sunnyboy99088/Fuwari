@@ -8,7 +8,7 @@ category: "随笔"
 draft: false
 ---
 ## ***二级标题***
-
+![图片说明](/api/media?key=uploads%2F2026%2F12%2Fc35f1b12-3eb3-4e06-a797-229bd5a47d51.webp)
 > 引用内容
 
 [链接文字](https://1234.com)
@@ -112,8 +112,5 @@ $$
 
 <div class="video-container" style="max-width:1337px;aspect-ratio:1337/752"><iframe src="https://www.youtube.com/embed/-1pSwiCZHsc?list=RD-1pSwiCZHsc" title="林姍姍 - 連鎖反應『Don't you fight it baby』【動態歌詞Lyrics】" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 
-<div class="video-container" style="max-width:1337px;aspect-ratio:1337/752"><iframe src="https://player.bilibili.com/player.html?bvid=BV1XFkkzhEaq&amp;page=1" title="视频播放器" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 
-
-
-![图片说明](/api/media?key=uploads%2F2026%2F12%2Fc35f1b12-3eb3-4e06-a797-229bd5a47d51.webp)
+<div class="video-container" style="max-width:1337px;aspect-ratio:1337/752"><iframe src="https://player.bilibili.com/player.html?bvid=BV1ew41187wa&amp;page=1" title="视频播放器" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
