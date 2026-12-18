@@ -3,12 +3,48 @@ import ArchivePanel from "@components/ArchivePanel.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getSortedPostsList } from "../utils/content-utils";
 
-const sortedPostsList = await getSortedPostsList();
+export const prerender = false;
+
+interface PostRow {
+  slug: string;
+  title: string;
+  category: string | null;
+  tags_json: string | null;
+  published_at: string;
+}
+
+const db = (Astro.locals as any).runtime?.env?.DB;
+if (!db) {
+  return new Response("内容服务暂不可用：D1 数据库绑定未加载。", {
+    status: 503,
+    headers: { "cache-control": "no-store" },
+  });
+}
+
+const result = await db.prepare(
+  "SELECT slug,title,category,tags_json,published_at FROM posts WHERE status='published' AND published_at IS NOT NULL ORDER BY datetime(published_at) DESC"
+).all<PostRow>();
+
+const sortedPostsList = (result.results ?? []).map((row) => {
+  let tags: string[] = [];
+  try {
+    const parsed = JSON.parse(row.tags_json || "[]");
+    if (Array.isArray(parsed)) tags = parsed.filter((tag): tag is string => typeof tag === "string");
+  } catch {}
+  const published = new Date(row.published_at.replace(" ", "T") + (row.published_at.includes("Z") ? "" : "Z"));
+  return {
+    slug: row.slug,
+    data: {
+      title: row.title,
+      tags,
+      category: row.category || "",
+      published,
+    },
+  };
+});
 ---
 
 <MainGridLayout title={i18n(I18nKey.archive)}>
-    <ArchivePanel sortedPosts={sortedPostsList} client:only="svelte"></ArchivePanel>
+  <ArchivePanel sortedPosts={sortedPostsList} tags={[]} categories={[]} client:only="svelte"></ArchivePanel>
 </MainGridLayout>
-
