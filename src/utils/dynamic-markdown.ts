@@ -131,6 +131,32 @@ async function getRuntime() {
       return '<div data-katex-fragment="' + fragmentId + '"></div>\n';
     };
 
+    // Fuwari GitHub repository cards: ::github{repo="owner/repo"}
+    md.block.ruler.before("fence", "github_repo_card", (state: any, startLine: number, _endLine: number, silent: boolean) => {
+      const line = state.getLines(startLine, startLine + 1, 0, false).trim();
+      const match = line.match(/^::github\\{repo=["']([A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+)["']\\}$/);
+      if (!match) return false;
+      if (silent) return true;
+      const repo = match[1];
+      const safeRepo = md.utils.escapeHtml(repo);
+      const html = '<github-repo-card class="card-github fetch-waiting" data-repo="' + safeRepo + '">' +
+        '<a class="no-styling" href="https://github.com/' + safeRepo + '" target="_blank" rel="noopener noreferrer">' +
+        '<div class="gc-titlebar"><span class="gc-owner"><span class="gc-avatar" data-role="avatar"></span>' +
+        repo.split("/")[0] + '</span><span class="gc-divider">/</span><strong class="gc-repo">' +
+        repo.split("/")[1] + '</strong><span class="github-logo">GitHub</span></div>' +
+        '<div class="gc-description" data-role="description">正在读取 GitHub 仓库信息…</div>' +
+        '<div class="gc-infobar"><span class="gc-stars" data-role="stars">— Stars</span>' +
+        '<span class="gc-forks" data-role="forks">— Forks</span>' +
+        '<span class="gc-license" data-role="license">—</span>' +
+        '<span class="gc-language" data-role="language">—</span></div></a></github-repo-card>';
+      const token = state.push("html_block", "", 0);
+      token.block = true;
+      token.map = [startLine, startLine + 1];
+      token.content = html + "\\n";
+      state.line = startLine + 1;
+      return true;
+    });
+
     // Fuwari admonitions: :::note, :::tip[custom title], etc.
     md.block.ruler.before("fence", "fuwari_admonition", (state: any, startLine: number, endLine: number, silent: boolean) => {
       const first = state.getLines(startLine, startLine + 1, 0, false).trim();
@@ -221,7 +247,7 @@ async function getRuntime() {
       allowedTags: [...sanitizeHtml.defaults.allowedTags,
         "iframe", "video", "source", "form", "input", "select", "option", "button",
         "label", "details", "summary", "spoiler", "github", "note", "tip", "important",
-        "warning", "caution", "div", "span", "img", "figure", "figcaption",
+        "warning", "caution", "div", "span", "img", "figure", "figcaption", "github-repo-card",
         "math", "semantics", "annotation", "mrow", "mi", "mn", "mo", "mtext",
         "mspace", "ms", "mfrac", "msqrt", "mroot", "mstyle", "merror", "mpadded",
         "mphantom", "menclose", "msub", "msup", "msubsup", "munder", "mover",
