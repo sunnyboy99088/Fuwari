@@ -6,6 +6,10 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 
 export const prerender = false;
 
+// CMS 内容每次请求都从 D1 读取，禁止浏览器和边缘缓存旧页面。
+Astro.response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+Astro.response.headers.set("Pragma", "no-cache");
+
 interface PostRow {
   slug: string;
   title: string;
