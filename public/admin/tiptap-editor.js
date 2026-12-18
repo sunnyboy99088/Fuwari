@@ -1,6 +1,7 @@
 import { Editor, Node, mergeAttributes } from "https://esm.sh/@tiptap/core@3.24.0";
 import StarterKit from "https://esm.sh/@tiptap/starter-kit@3.24.0";
 import Underline from "https://esm.sh/@tiptap/extension-underline@3.24.0";
+import { TextStyle, Color, BackgroundColor } from "https://esm.sh/@tiptap/extension-text-style@3.24.0";
 import Link from "https://esm.sh/@tiptap/extension-link@3.24.0";
 import Image from "https://esm.sh/@tiptap/extension-image@3.24.0";
 import CodeBlock from "https://esm.sh/@tiptap/extension-code-block@3.24.0";
@@ -100,6 +101,7 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
       StarterKit.configure({ link: false, underline: false, codeBlock: false }),
       FencedCodeBlock,
       Underline,
+      TextStyle, Color, BackgroundColor,
       Link.configure({ openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] }),
       Image.configure({ inline: false, allowBase64: false }),
       Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
