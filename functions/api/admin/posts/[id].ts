@@ -1,5 +1,4 @@
 import { Env, fail, json, originOK, requireAdmin, slugify, validText } from "../../_lib";
-import { buildPostMarkdown, deletePostFromGitHub, readPostFromGitHub, writePostToGitHub } from "../../_github";
 
 type Body = Record<string, unknown>;
 function parsePost(b: Body | null) {
@@ -17,7 +16,7 @@ function parsePost(b: Body | null) {
     category: (b.category as string) || "",
     tags: b.tags as string[],
     status: b.status === "published" ? "published" as const : "draft" as const,
-    published: typeof b.published === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.published) ? b.published : undefined,
+    published: typeof b.published === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(b.published) ? b.published : undefined,
   };
 }
 
@@ -34,38 +33,26 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env, params })
   if (!originOK(request)) return fail("请求来源无效", 403);
   if (!await requireAdmin(request, env)) return fail("请先登录", 401);
   const post = parsePost(await request.json().catch(() => null) as Body | null);
-  if (!post) return fail("文章内容格式不正确");
-  const current = await env.DB.prepare("SELECT id,slug,published_at FROM posts WHERE id=?").bind(params.id).first<{id:string;slug:string;published_at:string|null}>();
+  if (!post || !post.slug || post.slug.length > 100) return fail("文章内容格式不正确");
+  const current = await env.DB.prepare("SELECT id FROM posts WHERE id=?").bind(params.id).first<{id:string}>();
   if (!current) return fail("文章不存在", 404);
   const collision = await env.DB.prepare("SELECT id FROM posts WHERE slug=? AND id<>?").bind(post.slug, params.id).first();
   if (collision) return fail("文章别名已被其他文章使用", 409);
   try {
-    let existing;
-    try { existing = await readPostFromGitHub(env, current.slug); } catch {}
-    const saved = await writePostToGitHub(env, post.slug, buildPostMarkdown(post), post.slug === current.slug ? existing?.sha : undefined);
-    if (post.slug !== current.slug && existing) {
-      await deletePostFromGitHub(env, current.slug);
-    }
-    await env.DB.prepare("UPDATE posts SET slug=?,title=?,description=?,content_markdown=?,cover_image=?,category=?,tags_json=?,status=?,published_at=CASE WHEN ?='published' THEN COALESCE(published_at,datetime('now')) ELSE NULL END,updated_at=datetime('now') WHERE id=?")
-      .bind(post.slug, post.title, post.description, post.content_markdown, post.cover_image, post.category, JSON.stringify(post.tags), post.status, post.status, params.id).run();
-    return json({ ok: true, slug: post.slug, commit: saved.commit, path: saved.path });
+    await env.DB.prepare("UPDATE posts SET slug=?,title=?,description=?,content_markdown=?,cover_image=?,category=?,tags_json=?,status=?,published_at=CASE WHEN ?='published' THEN COALESCE(?,published_at,datetime('now')) ELSE NULL END,updated_at=datetime('now') WHERE id=?")
+      .bind(post.slug, post.title, post.description, post.content_markdown, post.cover_image, post.category, JSON.stringify(post.tags), post.status, post.status, post.published || null, params.id).run();
+    return json({ ok: true, slug: post.slug });
   } catch (error) {
     console.error("CMS update post failed", error);
-    return fail(error instanceof Error ? error.message : "文章更新失败", 502);
+    return fail("文章更新失败", 500);
   }
 };
 
 export const onRequestDelete: PagesFunction<Env> = async ({ request, env, params }) => {
   if (!originOK(request)) return fail("请求来源无效", 403);
   if (!await requireAdmin(request, env)) return fail("请先登录", 401);
-  const current = await env.DB.prepare("SELECT id,slug FROM posts WHERE id=?").bind(params.id).first<{id:string;slug:string}>();
+  const current = await env.DB.prepare("SELECT id FROM posts WHERE id=?").bind(params.id).first<{id:string}>();
   if (!current) return fail("文章不存在", 404);
-  try {
-    await deletePostFromGitHub(env, current.slug);
-    await env.DB.prepare("DELETE FROM posts WHERE id=?").bind(params.id).run();
-    return json({ ok: true, slug: current.slug });
-  } catch (error) {
-    console.error("CMS delete post failed", error);
-    return fail(error instanceof Error ? error.message : "文章删除失败", 502);
-  }
+  await env.DB.prepare("DELETE FROM posts WHERE id=?").bind(params.id).run();
+  return json({ ok: true });
 };
