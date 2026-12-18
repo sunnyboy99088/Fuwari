@@ -65,6 +65,18 @@
         @apply opacity-0 pointer-events-none
     }
 
+    /* Active table-of-contents entry: animated text glow while scrolling */
+    #toc a.visible > div:last-child {
+        color: var(--primary);
+        font-weight: 600;
+        text-shadow: 0 0 7px color-mix(in srgb, var(--primary) 42%, transparent),
+                     0 0 16px color-mix(in srgb, var(--primary) 24%, transparent);
+        transform: translateX(2px);
+    }
+    #toc a > div:last-child {
+        transition: color 220ms ease, text-shadow 220ms ease, transform 220ms ease;
+    }
+
     #toc-inner-wrapper {
         mask-image: linear-gradient(to bottom, transparent 0%, black 2rem, black calc(100% - 2rem), transparent 100%);
     }
