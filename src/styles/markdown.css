@@ -459,3 +459,60 @@
 }
 
 
+
+
+/* Explicit, high-contrast fallback for Expressive Code text markers in D1-rendered posts.
+   The plugin still creates the semantic marker classes; these rules ensure they remain
+   visible even when its nested base stylesheet is not applied by the page cascade. */
+.custom-md .expressive-code .ec-line.highlight {
+    position: relative;
+}
+.custom-md .expressive-code .ec-line.highlight.mark {
+    background: rgba(139, 92, 246, .22) !important;
+    box-shadow: inset 3px 0 0 rgba(167, 139, 250, .95);
+}
+.custom-md .expressive-code .ec-line.highlight.ins {
+    background: rgba(34, 197, 94, .20) !important;
+    box-shadow: inset 3px 0 0 rgba(74, 222, 128, .95);
+}
+.custom-md .expressive-code .ec-line.highlight.del {
+    background: rgba(239, 68, 68, .20) !important;
+    box-shadow: inset 3px 0 0 rgba(248, 113, 113, .95);
+}
+.custom-md .expressive-code .ec-line.tm-label.mark::before,
+.custom-md .expressive-code .ec-line.tm-label.ins::before,
+.custom-md .expressive-code .ec-line.tm-label.del::before {
+    content: var(--tmLabel) !important;
+    display: inline-block;
+    margin-right: .55rem;
+    padding: 0 .35rem;
+    border-radius: .25rem;
+    color: #fff;
+    font-size: .72em;
+    font-weight: 700;
+    line-height: 1.5;
+    vertical-align: .08em;
+}
+.custom-md .expressive-code .ec-line.tm-label.mark::before { background: #7c3aed; }
+.custom-md .expressive-code .ec-line.tm-label.ins::before { background: #15803d; }
+.custom-md .expressive-code .ec-line.tm-label.del::before { background: #b91c1c; }
+.custom-md .expressive-code mark,
+.custom-md .expressive-code ins,
+.custom-md .expressive-code del {
+    display: inline;
+    padding: 0 .16em;
+    border-radius: .2rem;
+    text-decoration: none;
+}
+.custom-md .expressive-code mark {
+    background: rgba(167, 139, 250, .32) !important;
+    box-shadow: inset 0 -1px 0 #a78bfa;
+}
+.custom-md .expressive-code ins {
+    background: rgba(74, 222, 128, .24) !important;
+    box-shadow: inset 0 -1px 0 #4ade80;
+}
+.custom-md .expressive-code del {
+    background: rgba(248, 113, 113, .22) !important;
+    box-shadow: inset 0 -1px 0 #f87171;
+}
