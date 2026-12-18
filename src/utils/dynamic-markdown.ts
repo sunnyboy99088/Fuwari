@@ -246,7 +246,7 @@ async function getRuntime() {
     const safeHtmlOptions = {
       allowedTags: [...sanitizeHtml.defaults.allowedTags,
         "iframe", "video", "source", "form", "input", "select", "option", "button",
-        "label", "details", "summary", "spoiler", "github", "note", "tip", "important",
+        "label", "details", "summary", "spoiler", "svg", "path", "github", "note", "tip", "important",
         "warning", "caution", "div", "span", "img", "figure", "figcaption", "github-repo-card",
         "math", "semantics", "annotation", "mrow", "mi", "mn", "mo", "mtext",
         "mspace", "ms", "mfrac", "msqrt", "mroot", "mstyle", "merror", "mpadded",
@@ -256,7 +256,7 @@ async function getRuntime() {
       ],
       allowedAttributes: {
         "*": ["class", "id", "style", "title", "role", "aria-label", "aria-hidden", "data-*",
-          "xmlns", "display", "mathvariant", "stretchy", "fence", "separator", "accent",
+          "xmlns", "viewBox", "d", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "display", "mathvariant", "stretchy", "fence", "separator", "accent",
           "largeop", "movablelimits", "form", "notation", "encoding", "scriptlevel",
           "displaystyle", "columnalign", "rowspacing", "columnspacing", "rowspan",
           "columnspan", "linethickness", "bevelled", "lspace", "rspace", "voffset",
@@ -310,6 +310,81 @@ async function getRuntime() {
   return runtimePromise;
 }
 
+let expressiveRuntimePromise: Promise<any> | undefined;
+
+async function getExpressiveRuntime() {
+  expressiveRuntimePromise ??= (async () => {
+    const [core, hast, frames, shikiPlugin, textMarkers, collapsible, lineNumbers, config, languageBadge, customCopy] =
+      await Promise.all([
+        import("@expressive-code/core"),
+        import("@expressive-code/core/hast"),
+        import("@expressive-code/plugin-frames"),
+        import("@expressive-code/plugin-shiki"),
+        import("@expressive-code/plugin-text-markers"),
+        import("@expressive-code/plugin-collapsible-sections"),
+        import("@expressive-code/plugin-line-numbers"),
+        import("../config"),
+        import("../plugins/expressive-code/language-badge"),
+        import("../plugins/expressive-code/custom-copy-button"),
+      ]);
+
+    const engine = new core.ExpressiveCodeEngine({
+      themes: [config.expressiveCodeConfig.theme],
+      plugins: [
+        frames.pluginFrames({ showCopyToClipboardButton: false }),
+        shikiPlugin.pluginShiki({ engine: "javascript" }),
+        textMarkers.pluginTextMarkers(),
+        collapsible.pluginCollapsibleSections(),
+        lineNumbers.pluginLineNumbers(),
+        languageBadge.pluginLanguageBadge(),
+        customCopy.pluginCustomCopyButton(),
+      ],
+      defaultProps: { wrap: true, overridesByLang: { shellsession: { showLineNumbers: false } } },
+      styleOverrides: {
+        codeBackground: "var(--codeblock-bg)",
+        borderRadius: "0.75rem",
+        borderColor: "none",
+        codeFontSize: "0.875rem",
+        codeFontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
+        codeLineHeight: "1.5rem",
+      },
+      minSyntaxHighlightingColorContrast: 5.5,
+      defaultLocale: "zh-CN",
+    });
+
+    const [baseStyles, themeStyles] = await Promise.all([engine.getBaseStyles(), engine.getThemeStyles()]);
+    return { engine, toHtml: hast.toHtml, baseStyles, themeStyles };
+  })();
+  return expressiveRuntimePromise;
+}
+
+async function renderExpressiveCode(token: any, fallback: (token: any) => string) {
+  const info = String(token.info || "").trim();
+  const [rawLanguage = "text", ...metaParts] = info.split(/\\s+/);
+  const language = rawLanguage.toLowerCase();
+  if (language === "ansi") return fallback(token);
+
+  try {
+    const runtime = await getExpressiveRuntime();
+    const rendered = await runtime.engine.render({
+      code: token.content,
+      language: language || "text",
+      meta: metaParts.join(" "),
+      locale: "zh-CN",
+    });
+    const blockStyles = Array.from(rendered.styles?.values?.() || [])
+      .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
+      .filter(Boolean)
+      .join("\\n");
+    const css = [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\\n");
+    const html = runtime.toHtml(rendered.renderedGroupAst);
+    return (css ? '<style data-expressive-code-styles>' + css + '</style>' : "") + html;
+  } catch (error) {
+    console.error("Expressive Code render failed; using Shiki fallback:", error);
+    return fallback(token);
+  }
+}
+
 export async function renderDynamicMarkdown(source: string) {
   const { md, highlighter, aliases, supportedLanguages, sanitizeHtml, safeHtmlOptions } = await getRuntime();
   // Convert GitHub-style alerts to the same Fuwari admonition blocks.
@@ -325,9 +400,8 @@ export async function renderDynamicMarkdown(source: string) {
   const env: { headings?: Heading[]; slugCounts?: Map<string, number>; katexFragments?: string[] } = {};
   const tokens = md.parse(normalized, env);
 
-  for (const token of tokens) {
-    if (token.type !== "fence") continue;
-    const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase();
+  const fallbackFence = (token: any) => {
+    const rawLanguage = token.info.trim().split(/\\s+/)[0].toLowerCase();
     const language = aliases[rawLanguage] || rawLanguage || "text";
     let highlighted: string;
     try {
@@ -339,13 +413,19 @@ export async function renderDynamicMarkdown(source: string) {
       highlighted = highlighter.codeToHtml(token.content, { lang: "text", theme: "github-dark" });
     }
     const safeLanguage = md.utils.escapeHtml(rawLanguage || "text");
-    const html = '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
+    return '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
       safeLanguage + '">' + safeLanguage + '</span><button type="button" class="copy-btn" aria-label="复制代码">⧉</button></div>' +
       highlighted + "</figure></div>";
+  };
+
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    if (token.type !== "fence") continue;
+    const html = await renderExpressiveCode(token, fallbackFence);
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
-    token.content = html + "\n";
+    token.content = html + "\\n";
     token.info = "";
     token.block = true;
   }
