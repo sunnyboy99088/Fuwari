@@ -402,7 +402,7 @@ export async function renderDynamicMarkdown(source: string) {
       token.content = '<div data-expressive-code-fragment="' + fragmentId + '"></div>\n';
       token.info = "";
       token.block = true;
-    } catch (error) {
+    } catch {
       // Keep a safe plain-text fallback if a single unsupported language/meta option fails.
       const safeLanguage = md.utils.escapeHtml(language || "text");
       const fallback = '<pre class="expressive-code-fallback"><code class="language-' + safeLanguage + '">' +
