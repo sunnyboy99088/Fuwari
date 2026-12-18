@@ -399,7 +399,7 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
   }
 }
 
-export async function renderDynamicMarkdown(source: string) {
+async function renderDynamicMarkdownUncached(source: string) {
   const { md, highlighter, aliases, supportedLanguages, sanitizeHtml, safeHtmlOptions } = await getRuntime();
   // Convert GitHub-style alerts to the same Fuwari admonition blocks.
   const normalized = (source || "")
@@ -490,3 +490,64 @@ export async function renderDynamicMarkdown(source: string) {
     : code;
   return { code: codeWithStyles, metadata: { headings: env.headings || [] } };
 }
+
+// Warm Worker isolates reuse rendered HTML for identical CMS content. The key
+// includes the full source length and a fast content hash, so edits naturally
+// invalidate the entry without delaying CMS updates or caching database rows.
+const renderedMarkdownCache = new Map<string, {
+  source: string;
+  value: Awaited<ReturnType<typeof renderDynamicMarkdownUncached>>;
+}>();
+const inFlightMarkdownRenders = new Map<string, Promise<Awaited<ReturnType<typeof renderDynamicMarkdownUncached>>>>();
+const MAX_RENDER_CACHE_ENTRIES = 12;
+const MAX_RENDER_CACHE_CHARS = 2_000_000;
+let renderedMarkdownCacheChars = 0;
+
+function markdownCacheKey(source: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < source.length; i++) {
+    hash ^= source.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return source.length + ":" + (hash >>> 0).toString(36);
+}
+
+export async function renderDynamicMarkdown(source: string) {
+  const content = source || "";
+  const key = markdownCacheKey(content);
+  const cached = renderedMarkdownCache.get(key);
+  if (cached && cached.source === content) {
+    // Refresh insertion order for a small LRU cache.
+    renderedMarkdownCache.delete(key);
+    renderedMarkdownCache.set(key, cached);
+    return cached.value;
+  }
+
+  const pending = inFlightMarkdownRenders.get(key);
+  if (pending) return pending;
+
+  const renderPromise = renderDynamicMarkdownUncached(content).then((value) => {
+    const cacheChars = content.length + value.code.length;
+    if (cacheChars <= MAX_RENDER_CACHE_CHARS) {
+      while (
+        renderedMarkdownCache.size >= MAX_RENDER_CACHE_ENTRIES ||
+        renderedMarkdownCacheChars + cacheChars > MAX_RENDER_CACHE_CHARS
+      ) {
+        const oldestKey = renderedMarkdownCache.keys().next().value;
+        if (!oldestKey) break;
+        const oldest = renderedMarkdownCache.get(oldestKey);
+        if (oldest) renderedMarkdownCacheChars -= oldest.source.length + oldest.value.code.length;
+        renderedMarkdownCache.delete(oldestKey);
+      }
+      renderedMarkdownCache.set(key, { source: content, value });
+      renderedMarkdownCacheChars += cacheChars;
+    }
+    return value;
+  }).finally(() => {
+    inFlightMarkdownRenders.delete(key);
+  });
+
+  inFlightMarkdownRenders.set(key, renderPromise);
+  return renderPromise;
+}
+
