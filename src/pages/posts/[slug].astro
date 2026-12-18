@@ -159,22 +159,32 @@ const jsonLd = {
   </div>
 
 <script>
-const globalThemePicker = document.getElementById("global-code-theme");
-if (globalThemePicker && !globalThemePicker.dataset.bound) {
-  globalThemePicker.dataset.bound = "1";
-  globalThemePicker.addEventListener("change", () => {
-    document.querySelectorAll<HTMLElement>(".code-theme-switcher").forEach((block) => {
-      block.dataset.codeTheme = globalThemePicker.value;
-      const local = block.querySelector<HTMLSelectElement>(".code-theme-select");
-      if (local) local.value = globalThemePicker.value;
-    });
+const applyCodeTheme = (block: HTMLElement, theme: string) => {
+  block.dataset.codeTheme = theme;
+  block.querySelectorAll<HTMLElement>(".code-theme-variant").forEach((variant) => {
+    variant.hidden = variant.dataset.codeTheme !== theme;
   });
-}
+};
+const initializeCodeThemes = () => {
+  document.querySelectorAll<HTMLElement>(".code-theme-switcher").forEach((block) => {
+    const selected = block.querySelector<HTMLSelectElement>(".code-theme-select");
+    applyCodeTheme(block, selected?.value || block.dataset.codeTheme || "github-dark");
+  });
+};
+initializeCodeThemes();
+const globalThemePicker = document.getElementById("global-code-theme") as HTMLSelectElement | null;
+globalThemePicker?.addEventListener("change", () => {
+  document.querySelectorAll<HTMLElement>(".code-theme-switcher").forEach((block) => {
+    applyCodeTheme(block, globalThemePicker.value);
+    const local = block.querySelector<HTMLSelectElement>(".code-theme-select");
+    if (local) local.value = globalThemePicker.value;
+  });
+});
 document.addEventListener("change", (event) => {
   const target = event.target;
   if (!(target instanceof HTMLSelectElement) || !target.matches(".code-theme-select")) return;
   const block = target.closest<HTMLElement>(".code-theme-switcher");
-  if (block) block.dataset.codeTheme = target.value;
+  if (block) applyCodeTheme(block, target.value);
 });
 </script>
 </MainGridLayout>
