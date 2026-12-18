@@ -184,6 +184,19 @@ async function getRuntime() {
       return self.renderToken(tokens, index, options);
     };
 
+    md.renderer.rules.image = (tokens: any[], index: number) => {
+      const token = tokens[index];
+      let src = token.attrGet("src") || "";
+      if (src.startsWith("//")) src = "https:" + src;
+      // Keep CMS media endpoints rooted at the site origin, never relative to /posts/<slug>/.
+      if (src.startsWith("api/media?")) src = "/" + src;
+      token.attrSet("src", src);
+      token.attrSet("loading", "lazy");
+      token.attrSet("decoding", "async");
+      token.attrSet("referrerpolicy", "no-referrer");
+      return md.renderer.renderToken(tokens, index, md.options);
+    };
+
     md.renderer.rules.link_open = (tokens: any[], index: number, options: any, env: any, self: any) => {
       const token = tokens[index];
       const href = token.attrGet("href") || "";
@@ -198,7 +211,7 @@ async function getRuntime() {
       allowedTags: [...sanitizeHtml.defaults.allowedTags,
         "iframe", "video", "source", "form", "input", "select", "option", "button",
         "label", "details", "summary", "spoiler", "github", "note", "tip", "important",
-        "warning", "caution", "div", "span",
+        "warning", "caution", "div", "span", "img", "figure", "figcaption",
         "math", "semantics", "annotation", "mrow", "mi", "mn", "mo", "mtext",
         "mspace", "ms", "mfrac", "msqrt", "mroot", "mstyle", "merror", "mpadded",
         "mphantom", "menclose", "msub", "msup", "msubsup", "munder", "mover",
@@ -213,7 +226,7 @@ async function getRuntime() {
           "columnspan", "linethickness", "bevelled", "lspace", "rspace", "voffset",
           "width", "height", "depth", "encoding"],
         a: ["href", "name", "target", "rel"],
-        img: ["src", "alt", "width", "height", "loading"],
+        img: ["src", "alt", "width", "height", "loading", "decoding", "srcset", "sizes", "referrerpolicy", "data-src"],
         iframe: ["src", "width", "height", "title", "frameborder", "allow", "allowfullscreen", "scrolling", "border", "framespacing"],
         form: ["action", "method", "name"],
         input: ["type", "name", "value", "placeholder", "checked", "disabled", "min", "max", "step"],
