@@ -375,10 +375,10 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
     });
     const blockStyles = Array.from(rendered.styles?.values?.() || [])
       .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
-      .filter(Boolean).join("\\n");
+      .filter(Boolean).join("\n");
     return {
       html: runtime.toHtml(rendered.renderedGroupAst),
-      css: [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\\n"),
+      css: [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\n"),
     };
   } catch (error) {
     console.error("Expressive Code render failed; using Shiki fallback:", error);
@@ -457,7 +457,7 @@ export async function renderDynamicMarkdown(source: string) {
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
-    token.content = html + "\\n";
+    token.content = html + "\n";
     token.info = "";
     token.block = true;
   }
@@ -473,7 +473,7 @@ export async function renderDynamicMarkdown(source: string) {
     (_match: string, id: string) => env.katexFragments?.[Number(id)] || ""
   );
   const codeWithStyles = env.expressiveCss?.length
-    ? code + '<style data-expressive-code-styles>' + [...new Set(env.expressiveCss)].join("\\n") + '</style>'
+    ? code + '<style data-expressive-code-styles>' + [...new Set(env.expressiveCss)].join("\n") + '</style>'
     : code;
   return { code: codeWithStyles, metadata: { headings: env.headings || [] } };
 }
