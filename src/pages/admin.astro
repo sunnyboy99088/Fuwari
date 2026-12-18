@@ -1,0 +1,22 @@
+import adminHtml from "../../public/admin/index.html?raw";
+
+export const prerender = false;
+
+export async function GET() {
+  return new Response(adminHtml, {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store, no-cache, must-revalidate, max-age=0",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+export async function HEAD() {
+  return new Response(null, {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store, no-cache, must-revalidate, max-age=0",
+    },
+  });
+}
