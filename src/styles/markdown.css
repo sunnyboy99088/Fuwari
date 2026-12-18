@@ -259,3 +259,48 @@
     border: 0;
     background: #000;
 }
+
+
+/* KaTeX: isolate formula typography from prose/code styles and keep math readable. */
+.custom-md .katex,
+.custom-md .katex * {
+    font-family: KaTeX_Main, "Times New Roman", serif;
+    font-size: inherit;
+    line-height: normal;
+}
+.custom-md .katex {
+    font-size: 1.08em;
+    text-rendering: auto;
+}
+.custom-md .katex-display-container .katex {
+    font-size: 1.15em;
+}
+.custom-md .katex-display {
+    display: block;
+    margin: .8em 0;
+    text-align: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+.custom-md .katex-display > .katex {
+    display: inline-block;
+    max-width: 100%;
+    text-align: initial;
+    white-space: nowrap;
+}
+.custom-md .katex-html {
+    overflow: visible;
+}
+.custom-md .katex-mathml {
+    position: absolute;
+}
+.custom-md .math-inline {
+    display: inline;
+    white-space: normal;
+    overflow-wrap: normal;
+}
+.custom-md .katex-display-container {
+    width: 100%;
+    box-sizing: border-box;
+    -webkit-overflow-scrolling: touch;
+}
