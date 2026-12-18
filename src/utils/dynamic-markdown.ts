@@ -134,7 +134,7 @@ async function getRuntime() {
     // Fuwari GitHub repository cards: ::github{repo="owner/repo"}
     md.block.ruler.before("fence", "github_repo_card", (state: any, startLine: number, _endLine: number, silent: boolean) => {
       const line = state.getLines(startLine, startLine + 1, 0, false).trim();
-      const match = line.match(/^::github\\{repo=["']([A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+)["']\\}$/);
+      const match = line.match(/^::github\{repo=["']([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)["']\}$/);
       if (!match) return false;
       if (silent) return true;
       const repo = match[1];
@@ -152,7 +152,7 @@ async function getRuntime() {
       const token = state.push("html_block", "", 0);
       token.block = true;
       token.map = [startLine, startLine + 1];
-      token.content = html + "\\n";
+      token.content = html + "\n";
       state.line = startLine + 1;
       return true;
     });
@@ -345,7 +345,7 @@ export async function renderDynamicMarkdown(source: string) {
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
-    token.content = html + "\n";
+      token.content = html + "\n";
     token.info = "";
     token.block = true;
   }
