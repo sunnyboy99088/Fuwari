@@ -1,5 +1,4 @@
 import { Env, fail, json, originOK, requireAdmin, slugify, validText } from "../_lib";
-import { buildPostMarkdown, readPostFromGitHub, writePostToGitHub } from "../_github";
 
 type Body = Record<string, unknown>;
 function parsePost(b: Body | null) {
@@ -12,15 +11,14 @@ function parsePost(b: Body | null) {
   const slug = slugify(rawSlug as string);
   if (!slug || slug.length > 100) return null;
   return {
-    title: b.title.trim(),
-    slug,
+    title: b.title.trim(), slug,
     description: (b.description as string) || "",
     content_markdown: b.content_markdown as string,
     cover_image: (b.cover_image as string) || "",
     category: (b.category as string) || "",
     tags: b.tags as string[],
     status: b.status === "published" ? "published" as const : "draft" as const,
-    published: typeof b.published === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.published) ? b.published : undefined,
+    published: typeof b.published === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(b.published) ? b.published : undefined,
   };
 }
 
@@ -39,12 +37,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const exists = await env.DB.prepare("SELECT id FROM posts WHERE slug=?").bind(post.slug).first();
   if (exists) return fail("文章别名已存在，请修改别名", 409);
   try {
-    const saved = await writePostToGitHub(env, post.slug, buildPostMarkdown(post));
-    await env.DB.prepare("INSERT INTO posts(id,slug,title,description,content_markdown,cover_image,category,tags_json,status,published_at) VALUES(?,?,?,?,?,?,?,?,?,CASE WHEN ?='published' THEN datetime('now') ELSE NULL END)")
-      .bind(id, post.slug, post.title, post.description, post.content_markdown, post.cover_image, post.category, JSON.stringify(post.tags), post.status, post.status).run();
-    return json({ ok: true, id, slug: post.slug, commit: saved.commit, path: saved.path }, 201);
+    await env.DB.prepare("INSERT INTO posts(id,slug,title,description,content_markdown,cover_image,category,tags_json,status,published_at) VALUES(?,?,?,?,?,?,?,?,?,CASE WHEN ?='published' THEN COALESCE(?,datetime('now')) ELSE NULL END)")
+      .bind(id, post.slug, post.title, post.description, post.content_markdown, post.cover_image, post.category, JSON.stringify(post.tags), post.status, post.status, post.published || null).run();
+    return json({ ok: true, id, slug: post.slug }, 201);
   } catch (error) {
     console.error("CMS create post failed", error);
-    return fail(error instanceof Error ? error.message : "文章写入失败", 502);
+    return fail("文章保存到数据库失败", 500);
   }
 };
