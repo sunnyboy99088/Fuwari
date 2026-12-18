@@ -96,31 +96,30 @@ class TableOfContents extends HTMLElement {
     };
 
     toggleActiveHeading = () => {
-        let i = this.active.length - 1;
-        let min = this.active.length - 1, max = -1;
-        while (i >= 0 && !this.active[i]) {
-            this.tocEntries[i].classList.remove(this.visibleClass);
-            i--;
+        // Highlight exactly one entry: the last currently active heading.
+        // This prevents several nearby headings from receiving the glow at once.
+        let activeIndex = -1;
+        for (let i = 0; i < this.active.length; i++) {
+            if (this.active[i]) activeIndex = i;
+            this.tocEntries[i]?.classList.remove(this.visibleClass);
         }
-        while (i >= 0 && this.active[i]) {
-            this.tocEntries[i].classList.add(this.visibleClass);
-            min = Math.min(min, i);
-            max = Math.max(max, i);
-            i--;
+
+        if (activeIndex < 0 || !this.tocEntries[activeIndex]) {
+            this.activeIndicator?.setAttribute("style", "opacity: 0");
+            return;
         }
-        while (i >= 0) {
-            this.tocEntries[i].classList.remove(this.visibleClass);
-            i--;
-        }
-        if (min > max) {
-            this.activeIndicator?.setAttribute("style", `opacity: 0`);
-        } else {
-            let parentOffset = this.tocEl?.getBoundingClientRect().top || 0;
-            let scrollOffset = this.tocEl?.scrollTop || 0;
-            let top = this.tocEntries[min].getBoundingClientRect().top - parentOffset + scrollOffset;
-            let bottom = this.tocEntries[max].getBoundingClientRect().bottom - parentOffset + scrollOffset;
-            this.activeIndicator?.setAttribute("style", `top: ${top}px; height: ${bottom - top}px; opacity: 1`);
-        }
+
+        const entry = this.tocEntries[activeIndex];
+        entry.classList.add(this.visibleClass);
+
+        const parentOffset = this.tocEl?.getBoundingClientRect().top || 0;
+        const scrollOffset = this.tocEl?.scrollTop || 0;
+        const top = entry.getBoundingClientRect().top - parentOffset + scrollOffset;
+        const height = entry.getBoundingClientRect().height;
+        this.activeIndicator?.setAttribute(
+            "style",
+            `top: ${top}px; height: ${height}px; opacity: 1`
+        );
     };
 
     scrollToActiveHeading = () => {
