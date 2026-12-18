@@ -278,6 +278,7 @@ async function getRuntime() {
           "displaystyle", "columnalign", "rowspacing", "columnspacing", "rowspan",
           "columnspan", "linethickness", "bevelled", "lspace", "rspace", "voffset",
           "width", "height", "depth", "encoding"],
+        details: ["open"],
         a: ["href", "name", "target", "rel"],
         img: ["src", "alt", "width", "height", "loading", "decoding", "srcset", "sizes", "referrerpolicy", "data-src"],
         iframe: ["src", "width", "height", "title", "frameborder", "allow", "allowfullscreen", "scrolling", "border", "framespacing"],
