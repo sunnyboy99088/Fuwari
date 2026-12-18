@@ -69,7 +69,7 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
   const editor = new Editor({
     element,
     extensions: [
-      StarterKit,
+      StarterKit.configure({ link: false, underline: false }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] }),
       Image.configure({ inline: false, allowBase64: false }),
