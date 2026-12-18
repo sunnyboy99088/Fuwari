@@ -390,7 +390,7 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
         const rendered = await runtime.engine.render({ code: token.content, language: language || "text", meta: cleanMeta, locale: "zh-CN" });
         const blockStyles = Array.from(rendered.styles?.values?.() || [])
           .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
-          .filter(Boolean).join("\\n");
+          .filter(Boolean).join("\n");
         cssParts.push(runtime.baseStyles, runtime.themeStyles, blockStyles);
         variants.push('<div class="code-theme-variant" data-code-theme="' + theme + '">' + runtime.toHtml(rendered.renderedGroupAst) + '</div>');
       } catch (error) {
@@ -403,7 +403,7 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
     const html = '<div class="code-theme-switcher" data-code-theme="' + defaultTheme + '">' +
       '<div class="code-theme-toolbar"><span>代码主题</span><select class="code-theme-select" aria-label="切换此代码块主题">' + options + '</select></div>' +
       variants.join("") + '</div>';
-    return { html, css: [...new Set(cssParts.filter(Boolean))].join("\\n") };
+    return { html, css: [...new Set(cssParts.filter(Boolean))].join("\n") };
   } catch (error) {
     console.error("Expressive Code render failed; using Shiki fallback:", error);
     return { html: fallback(token), css: "" };
