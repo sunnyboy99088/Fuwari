@@ -62,7 +62,7 @@ const HtmlSourceBlock = Node.create({
       const render = html => { frame.srcdoc = "<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{font:14px system-ui;padding:12px;overflow-wrap:anywhere}img,video{max-width:100%}</style>" + String(html || "").replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,"").replace(/\son[a-z]+\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)/gi,"").replace(/javascript\s*:/gi,""); };
       render(node.attrs.html);
       wrap.append(label, frame);
-      wrap.addEventListener("dblclick", () => wrap.dispatchEvent(new CustomEvent("fuwari-edit-html", { bubbles: true, detail: { html: node.attrs.html } })));
+      wrap.addEventListener("dblclick", () => wrap.dispatchEvent(new CustomEvent("fuwari-edit-html", { bubbles: true, detail: { html: node.attrs.html, pos: getPos() } })));
       return { dom: wrap, update(updated) { if (updated.type.name !== "htmlSourceBlock") return false; render(updated.attrs.html); return true; } };
     };
   },
@@ -260,7 +260,7 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
     getMarkdown() { return editor.getMarkdown(); },
     focus() { editor.commands.focus(); },
     destroy() { editor.destroy(); },
-    insertImage(src, alt = "图片说明") { editor.chain().focus().setImage({ src, alt }).run(); },\n    insertHtmlBlock(html) { editor.chain().focus().insertContent({ type: "htmlSourceBlock", attrs: { html: String(html || "") } }).run(); },\n    updateHtmlBlock(html) { const { state } = editor; const selected = state.selection.$from; let pos = null; for (let d=selected.depth; d>0; d--) { const n=selected.node(d); if(n.type.name==="htmlSourceBlock"){pos=selected.before(d);break;} } if(pos===null) return false; const node=state.doc.nodeAt(pos); editor.commands.command(({tr})=>{tr.setNodeMarkup(pos,undefined,{...node.attrs,html:String(html||"")});return true;}); return true; },
+    insertImage(src, alt = "图片说明") { editor.chain().focus().setImage({ src, alt }).run(); },\n    insertHtmlBlock(html) { editor.chain().focus().insertContent({ type: "htmlSourceBlock", attrs: { html: String(html || "") } }).run(); },\n    updateHtmlBlockAt(pos, html) { const node = editor.state.doc.nodeAt(Number(pos)); if (!node || node.type.name !== "htmlSourceBlock") return false; return editor.commands.command(({ tr }) => { tr.setNodeMarkup(Number(pos), undefined, { ...node.attrs, html: String(html || "") }); return true; }); },
     insertVideo(attrs) {
       if (!validateVideoUrl(attrs?.src)) throw new Error("仅支持安全的 YouTube / Bilibili 播放器地址");
       editor.chain().focus().insertContent({ type: "fuwariVideo", attrs }).run();
