@@ -70,6 +70,8 @@ class TableOfContents extends HTMLElement {
     tocEntries: HTMLAnchorElement[] = [];
     active: boolean[] = [];
     activeIndicator: HTMLElement | null = null;
+    activeHeadingIndex = -1;
+    scrollFrame = 0;
 
     constructor() {
         super();
@@ -78,21 +80,47 @@ class TableOfContents extends HTMLElement {
         );
     };
 
-    markVisibleSection = (entries: IntersectionObserverEntry[]) => {
-        entries.forEach((entry) => {
-            // Observe the heading element itself. Markdown headings are not
-            // guaranteed to be wrapped in a dedicated section element. 
-            const id = (entry.target as HTMLElement).id;
-            const idx = id ? this.headingIdxMap.get(id) : undefined;
-            if (idx != undefined)
-                this.active[idx] = entry.isIntersecting;
+    markVisibleSection = (_entries: IntersectionObserverEntry[]) => {
+        this.refreshActiveFromScroll();
+    };
 
-            if (entry.isIntersecting && this.anchorNavTarget === entry.target)
-                this.anchorNavTarget = null;
+    onWindowScroll = () => {
+        if (this.scrollFrame) return;
+        this.scrollFrame = requestAnimationFrame(() => {
+            this.scrollFrame = 0;
+            this.refreshActiveFromScroll();
         });
+    };
 
-        if (!this.active.includes(true))
-            this.fallback();
+    refreshActiveFromScroll = () => {
+        if (!this.headings.length) return;
+
+        // Keep the section active while reading its content, not only while
+        // the heading line itself intersects the viewport.
+        const activationLine = Math.max(120, Math.min(window.innerHeight * 0.28, 240));
+        let current = 0;
+        for (let i = 0; i < this.headings.length; i++) {
+            if (this.headings[i].getBoundingClientRect().top <= activationLine) current = i;
+            else break;
+        }
+
+        if (current === this.activeHeadingIndex && this.active.some(Boolean)) return;
+        this.activeHeadingIndex = current;
+        this.active.fill(false);
+
+        // Highlight the current heading and its nearest heading ancestors,
+        // matching the nested active-section behavior of the reference theme.
+        this.active[current] = true;
+        let depth = Number(this.headings[current].tagName.substring(1));
+        for (let i = current - 1; i >= 0; i--) {
+            const previousDepth = Number(this.headings[i].tagName.substring(1));
+            if (previousDepth < depth) {
+                this.active[i] = true;
+                depth = previousDepth;
+            }
+            if (depth <= 2) break;
+        }
+
         this.update();
     };
 
@@ -119,8 +147,9 @@ class TableOfContents extends HTMLElement {
             // The indicator is absolutely positioned inside this custom element,
             // so calculate coordinates relative to this element (not the scroll wrapper).
             let parentOffset = this.getBoundingClientRect().top;
-            let top = this.tocEntries[min].getBoundingClientRect().top - parentOffset;
-            let bottom = this.tocEntries[max].getBoundingClientRect().bottom - parentOffset;
+            let scrollOffset = this.tocEl?.scrollTop || 0;
+            let top = this.tocEntries[min].getBoundingClientRect().top - parentOffset + scrollOffset;
+            let bottom = this.tocEntries[max].getBoundingClientRect().bottom - parentOffset + scrollOffset;
             this.activeIndicator?.setAttribute("style", `top: ${top}px; height: ${bottom - top}px`);
         }
     };
@@ -163,21 +192,7 @@ class TableOfContents extends HTMLElement {
     };
 
     fallback = () => {
-        if (!this.sections.length) return;
-
-        this.active.fill(false);
-        for (let i = 0; i < this.sections.length; i++) {
-            const rect = this.sections[i].getBoundingClientRect();
-            const offsetTop = rect.top;
-            const offsetBottom = rect.bottom;
-
-            if (this.isInRange(offsetTop, 0, window.innerHeight)
-                || this.isInRange(offsetBottom, 0, window.innerHeight)
-                || (offsetTop < 0 && offsetBottom > window.innerHeight)) {                    
-                this.markActiveHeading(i);
-            }
-            else if (offsetTop > window.innerHeight) break;
-        }
+        this.refreshActiveFromScroll();
     };
 
     markActiveHeading = (idx: number)=> {
@@ -259,8 +274,9 @@ class TableOfContents extends HTMLElement {
             this.observer.observe(heading)
         );
 
-        this.fallback();
-        this.update();
+        window.addEventListener("scroll", this.onWindowScroll, { passive: true });
+        window.addEventListener("resize", this.onWindowScroll);
+        this.refreshActiveFromScroll();
     };
 
     disconnectedCallback() {
@@ -268,6 +284,9 @@ class TableOfContents extends HTMLElement {
             this.observer.unobserve(heading)
         );
         this.observer.disconnect();
+        window.removeEventListener("scroll", this.onWindowScroll);
+        window.removeEventListener("resize", this.onWindowScroll);
+        if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame);
         this.tocEl?.removeEventListener("click", this.handleAnchorClick);
     };
 }
