@@ -443,11 +443,11 @@ export async function renderDynamicMarkdown(source: string, customThemes: Array<
 
   const fallbackFence = (token: any) => {
     const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase();
-    const language = aliases[rawLanguage] || rawLanguage || "text";
+    const language = normalizeLanguage(rawLanguage);
     let highlighted: string;
     try {
       highlighted = highlighter.codeToHtml(token.content, {
-        lang: supportedLanguages.includes(language) ? language : "text",
+        lang: supportedLanguages.has(language) && highlighter.getLoadedLanguages().includes(language) ? language : "text",
         theme: "github-dark",
       });
     } catch {
