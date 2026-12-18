@@ -261,7 +261,12 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
     focus() { editor.commands.focus(); },
     destroy() { editor.destroy(); },
     insertImage(src, alt = "图片说明") { editor.chain().focus().setImage({ src, alt }).run(); },
-    insertHtmlBlock(html) { editor.chain().focus().insertContent({ type: "htmlSourceBlock", attrs: { html: String(html || "") } }).run(); },
+    insertHtmlBlock(html) { return editor.chain().focus().insertContent({ type: "htmlSourceBlock", attrs: { html: String(html || "") } }).run(); },
+    insertHtmlBlockAt(from, to, html) {
+      const start = Math.max(0, Math.min(Number(from) || 0, editor.state.doc.content.size));
+      const end = Math.max(start, Math.min(Number(to) || start, editor.state.doc.content.size));
+      return editor.chain().insertContentAt({ from: start, to: end }, { type: "htmlSourceBlock", attrs: { html: String(html || "") } }).run();
+    },
     updateHtmlBlockAt(pos, html) { const node = editor.state.doc.nodeAt(Number(pos)); if (!node || node.type.name !== "htmlSourceBlock") return false; return editor.commands.command(({ tr }) => { tr.setNodeMarkup(Number(pos), undefined, { ...node.attrs, html: String(html || "") }); return true; }); },
     insertVideo(attrs) {
       if (!validateVideoUrl(attrs?.src)) throw new Error("仅支持安全的 YouTube / Bilibili 播放器地址");
