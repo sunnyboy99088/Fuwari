@@ -1,0 +1,117 @@
+import { Editor, Node, mergeAttributes } from "https://esm.sh/@tiptap/core@3.24.0";
+import StarterKit from "https://esm.sh/@tiptap/starter-kit@3.24.0";
+import Underline from "https://esm.sh/@tiptap/extension-underline@3.24.0";
+import Link from "https://esm.sh/@tiptap/extension-link@3.24.0";
+import Image from "https://esm.sh/@tiptap/extension-image@3.24.0";
+import { Table, TableRow, TableHeader, TableCell } from "https://esm.sh/@tiptap/extension-table@3.24.0";
+import { Markdown } from "https://esm.sh/@tiptap/markdown@3.24.0";
+
+const ADMONITIONS = ["note", "tip", "important", "warning", "caution"];
+const safeText = (value) => String(value ?? "").replace(/[<>]/g, "");
+const Admonition = Node.create({
+  name: "fuwariAdmonition", group: "block", content: "block+",
+  defining: true, isolating: true,
+  addAttributes() { return { kind: { default: "note" }, title: { default: "" } }; },
+  parseHTML() { return [{ tag: "aside[data-fuwari-admonition]", getAttrs: el => ({ kind: el.getAttribute("data-kind") || "note", title: el.getAttribute("data-title") || "" }) }]; },
+  renderHTML({ node, HTMLAttributes }) { return ["aside", mergeAttributes(HTMLAttributes, { "data-fuwari-admonition": "", "data-kind": node.attrs.kind, "data-title": node.attrs.title, class: "fuwari-admonition fuwari-admonition-" + node.attrs.kind }), 0]; },
+  markdownTokenizer: {
+    name: "fuwariAdmonition", level: "block",
+    start: src => { const m = src.match(/^:::(?:note|tip|important|warning|caution)\b/m); return m ? m.index : -1; },
+    tokenize(src) {
+      const m = src.match(/^:::(note|tip|important|warning|caution)(?:[ \t]+([^\n]+))?\n([\s\S]*?)\n:::(?:\n|$)/i);
+      if (!m) return undefined;
+      return { type: "fuwariAdmonition", raw: m[0], kind: m[1].toLowerCase(), title: (m[2] || "").trim(), text: m[3] };
+    },
+  },
+  parseMarkdown(token, helpers) { return { type: this.name, attrs: { kind: token.kind, title: token.title }, content: helpers.parseBlockChildren(token.text) }; },
+  renderMarkdown(node, helpers) { const body = helpers.renderChildren(node.content || []); return ":::" + node.attrs.kind + (node.attrs.title ? " " + node.attrs.title : "") + "\n" + body + "\n:::"; },
+});
+const MathBlock = Node.create({
+  name: "mathBlock", group: "block", atom: true, code: true,
+  addAttributes() { return { latex: { default: "" } }; },
+  parseHTML() { return [{ tag: "div[data-math-block]", getAttrs: el => ({ latex: el.getAttribute("data-latex") || el.textContent || "" }) }]; },
+  renderHTML({ node }) { return ["div", { "data-math-block": "", "data-latex": node.attrs.latex, class: "math-block" }, node.attrs.latex]; },
+  markdownTokenizer: { name: "mathBlock", level: "block", start: src => src.indexOf("$$"), tokenize(src) { const m = src.match(/^\$\$\s*\n([\s\S]*?)\n\$\$(?:\n|$)/); return m ? { type: "mathBlock", raw: m[0], latex: m[1] } : undefined; } },
+  parseMarkdown(token) { return { type: this.name, attrs: { latex: token.latex } }; },
+  renderMarkdown(node) { return "$$\n" + node.attrs.latex + "\n$$"; },
+});
+const Video = Node.create({
+  name: "fuwariVideo", group: "block", atom: true, selectable: true,
+  addAttributes() { return { src: { default: "" }, title: { default: "视频播放器" }, width: { default: "960" }, height: { default: "540" } }; },
+  parseHTML() { return [{ tag: "iframe[src]", getAttrs: el => ({ src: el.getAttribute("src"), title: el.getAttribute("title") || "视频播放器", width: el.getAttribute("width") || "960", height: el.getAttribute("height") || "540" }) }]; },
+  renderHTML({ node }) { return ["div", { class: "video-container", "data-video-src": node.attrs.src }, ["iframe", { src: node.attrs.src, title: node.attrs.title, width: node.attrs.width, height: node.attrs.height, loading: "lazy", allowfullscreen: "true", frameborder: "0" }]]; },
+  markdownTokenizer: { name: "fuwariVideo", level: "block", start: src => src.toLowerCase().indexOf("<iframe"), tokenize(src) { const m = src.match(/^<iframe\b([^>]*)>(?:[\s\S]*?<\/iframe>)?/i); if (!m) return undefined; const attr = name => (m[1].match(new RegExp(name + '=["\\']([^"\\']+)["\\']', "i")) || [])[1] || ""; const src = attr("src"); return { type: "fuwariVideo", raw: m[0], src, title: attr("title") || "视频播放器", width: attr("width") || "960", height: attr("height") || "540" }; } },
+  parseMarkdown(token) { return { type: this.name, attrs: { src: token.src, title: token.title, width: token.width, height: token.height } }; },
+  renderMarkdown(node) { const a = node.attrs; return '<iframe src="' + a.src + '" title="' + safeText(a.title) + '" width="' + a.width + '" height="' + a.height + '" loading="lazy" allowfullscreen></iframe>'; },
+});
+const InlineMath = Node.create({
+  name: "inlineMath", group: "inline", inline: true, atom: true,
+  addAttributes() { return { latex: { default: "" } }; },
+  parseHTML() { return [{ tag: "span[data-inline-math]", getAttrs: el => ({ latex: el.getAttribute("data-latex") || el.textContent || "" }) }]; },
+  renderHTML({ node }) { return ["span", { "data-inline-math": "", "data-latex": node.attrs.latex, class: "math-inline" }, node.attrs.latex]; },
+  markdownTokenizer: { name: "inlineMath", level: "inline", start: src => src.indexOf("$"), tokenize(src) { const m = src.match(/^\$([^$\n]+)\$/); return m ? { type: "inlineMath", raw: m[0], latex: m[1] } : undefined; } },
+  parseMarkdown(token) { return { type: this.name, attrs: { latex: token.latex } }; },
+  renderMarkdown(node) { return "$" + node.attrs.latex + "$"; },
+});
+
+function validateVideoUrl(value) {
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase().replace(/^www\./, "");
+    return ((h === "youtube.com" || h === "youtube-nocookie.com") && u.pathname.startsWith("/embed/")) ||
+      (h === "player.bilibili.com" && u.pathname.startsWith("/player.html"));
+  } catch { return false; }
+}
+
+export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, onImageUpload } = {}) {
+  if (!element) throw new Error("编辑器容器不存在");
+  const editor = new Editor({
+    element,
+    extensions: [
+      StarterKit,
+      Underline,
+      Link.configure({ openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] }),
+      Image.configure({ inline: false, allowBase64: false }),
+      Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
+      Admonition, MathBlock, InlineMath, Video, Markdown.configure({ markedOptions: { gfm: true, breaks: false } }),
+    ],
+    content: initialMarkdown,
+    contentType: "markdown",
+    editorProps: {
+      attributes: { class: "tiptap-content", spellcheck: "true" },
+      handlePaste(view, event) {
+        const html = event.clipboardData?.getData("text/html") || "";
+        if (html.includes("<iframe")) {
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const frame = doc.querySelector("iframe");
+          const src = frame?.getAttribute("src") || "";
+          if (validateVideoUrl(src)) {
+            event.preventDefault();
+            const node = view.state.schema.nodes.fuwariVideo.create({ src, title: frame.getAttribute("title") || "视频播放器" });
+            view.dispatch(view.state.tr.replaceSelectionWith(node));
+            return true;
+          }
+        }
+        return false;
+      },
+    },
+    onUpdate: ({ editor }) => onUpdate?.(editor.getMarkdown()),
+  });
+  return {
+    editor,
+    setMarkdown(markdown) { editor.commands.setContent(markdown || "", { contentType: "markdown" }); },
+    getMarkdown() { return editor.getMarkdown(); },
+    focus() { editor.commands.focus(); },
+    destroy() { editor.destroy(); },
+    insertImage(src, alt = "图片说明") { editor.chain().focus().setImage({ src, alt }).run(); },
+    insertVideo(attrs) {
+      if (!validateVideoUrl(attrs?.src)) throw new Error("仅支持安全的 YouTube / Bilibili 播放器地址");
+      editor.chain().focus().insertContent({ type: "fuwariVideo", attrs }).run();
+    },
+    insertAdmonition(kind = "note") {
+      if (!ADMONITIONS.includes(kind)) throw new Error("提示框类型无效");
+      editor.chain().focus().insertContent({ type: "fuwariAdmonition", attrs: { kind, title: "" }, content: [{ type: "paragraph" }] }).run();
+    },
+  };
+}
