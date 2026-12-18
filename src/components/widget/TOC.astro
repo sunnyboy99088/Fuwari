@@ -32,9 +32,9 @@ let heading1Count = 1;
 const maxLevel = siteConfig.toc.depth;
 ---
 {isPostsRoute &&
-<table-of-contents class:list={[className, "group"]}>
+<table-of-contents class:list={[className, "group relative block"]}>
     {headings.filter((heading) => heading.depth < minDepth + maxLevel).map((heading) =>
-            <a href={`#${heading.slug}`} class="px-2 flex gap-2 relative transition w-full min-h-9 rounded-xl
+            <a href={`#${heading.slug}`} class="px-2 flex gap-2 relative z-10 transition w-full min-h-9 rounded-xl
         hover:bg-[var(--toc-btn-hover)] active:bg-[var(--toc-btn-active)] py-2
     ">
                 <div class:list={["transition w-5 h-5 shrink-0 rounded-lg text-xs flex items-center justify-center font-bold",
@@ -55,7 +55,7 @@ const maxLevel = siteConfig.toc.depth;
                 }]}>{removeTailingHash(heading.text)}</div>
             </a>
     )}
-    <div id="active-indicator" style="opacity: 0" class:list={[{'hidden': headings.length == 0}, "-z-10 absolute left-0 right-0 rounded-xl bg-[var(--toc-btn-hover)] transition-all duration-300"]}></div>
+    <div id="active-indicator" style="opacity: 0" class:list={[{'hidden': headings.length == 0}, "z-0 pointer-events-none absolute left-0 right-0 rounded-xl bg-[var(--toc-btn-hover)] transition-all duration-300"]}></div>
 </table-of-contents>}
 
 <script>
@@ -200,15 +200,20 @@ class TableOfContents extends HTMLElement {
     };
 
     connectedCallback() {
-        // wait for the onload animation to finish, which makes the `getBoundingClientRect` return correct values
+        // Initialize even when the content animation has already finished.
         const element = document.querySelector('.prose');
+        let initialized = false;
+        const start = () => {
+            if (initialized || !this.isConnected) return;
+            initialized = true;
+            this.init();
+        };
         if (element) {
-            element.addEventListener('animationend', () => {
-                this.init();
-            }, { once: true });
-        } else {
-            console.debug('Animation element not found');
+            element.addEventListener('animationend', start, { once: true });
         }
+        requestAnimationFrame(start);
+        window.addEventListener('load', start, { once: true });
+        window.setTimeout(start, 300);
     };
 
     init() {
