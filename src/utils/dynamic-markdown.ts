@@ -136,6 +136,26 @@ async function getRuntime() {
       return '<div data-katex-fragment="' + fragmentId + '"></div>\n';
     };
 
+    // HTML source blocks inserted by the visual editor. They are sanitized by the
+    // same allow-list as all other author-provided HTML below.
+    md.block.ruler.before("fence", "fuwari_html_source", (state: any, startLine: number, endLine: number, silent: boolean) => {
+      const first = state.getLines(startLine, startLine + 1, 0, false).trim();
+      if (first !== ":::html") return false;
+      for (let line = startLine + 1; line < endLine; line++) {
+        if (state.getLines(line, line + 1, 0, false).trim() === ":::") {
+          if (silent) return true;
+          const html = state.getLines(startLine + 1, line, 0, false);
+          const token = state.push("html_block", "", 0);
+          token.block = true;
+          token.map = [startLine, line + 1];
+          token.content = html + "\\n";
+          state.line = line + 1;
+          return true;
+        }
+      }
+      return false;
+    });
+
     // Fuwari GitHub repository cards: ::github{repo="owner/repo"}
     md.block.ruler.before("fence", "github_repo_card", (state: any, startLine: number, _endLine: number, silent: boolean) => {
       const line = state.getLines(startLine, startLine + 1, 0, false).trim();
