@@ -168,11 +168,11 @@ const Admonition = Node.create({
     name: "fuwariAdmonition", level: "block",
     start: src => { const m = src.match(/^:::(?:note|tip|important|warning|caution)\b|^> \[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/m); return m ? m.index : undefined; },
     tokenize(src, tokens, lexer) {
-      const m = src.match(/^:::(note|tip|important|warning|caution)(?:[ \\t]+([^\\n]+)|\\[([^\\]\\n]+)\\])?\\n([\\s\\S]*?)\\n:::(?:\\n|$)/i);
+      const m = src.match(/^:::(note|tip|important|warning|caution)(?:[ \t]+([^\n]+)|\[([^\]\n]+)\])?\n([\s\S]*?)\n:::(?:\n|$)/i);
       if (m) return { type: "fuwariAdmonition", raw: m[0], kind: m[1].toLowerCase(), title: (m[2] || m[3] || "").trim(), text: m[4] };
-      const alert = src.match(/^(?:> \\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\]\\s*\\n)(?:> ?([^\\n]*)(?:\\n|$))+/i);
+      const alert = src.match(/^(?:> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*\n)(?:> ?([^\n]*)(?:\n|$))+/i);
       if (!alert) return undefined;
-      const body = alert[0].split("\\n").slice(1).map(line => line.replace(/^> ?/, "")).join("\\n").trim();
+      const body = alert[0].split("\n").slice(1).map(line => line.replace(/^> ?/, "")).join("\n").trim();
       return { type: "fuwariAdmonition", raw: alert[0], kind: alert[1].toLowerCase(), title: "", text: body };
     },
   },
