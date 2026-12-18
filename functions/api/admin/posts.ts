@@ -24,7 +24,7 @@ function parsePost(b: Body | null) {
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!await requireAdmin(request, env)) return fail("请先登录", 401);
-  const rows = await env.DB.prepare("SELECT id,slug,title,description,cover_image,category,tags_json,status,published_at,created_at,updated_at FROM posts ORDER BY updated_at DESC").all();
+  const rows = await env.DB.prepare("SELECT id,slug,title,description,cover_image,category,tags_json,status,published_at,created_at,updated_at,is_pinned,is_featured FROM posts ORDER BY is_pinned DESC, updated_at DESC").all();
   return json({ posts: rows.results || [] });
 };
 
