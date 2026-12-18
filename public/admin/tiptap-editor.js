@@ -27,6 +27,14 @@ const SafeHeading = Node.create({
     const level = Math.min(6, Math.max(1, Number(node.attrs.level) || 1));
     return ["h" + level, HTMLAttributes, 0];
   },
+  addCommands() {
+    return {
+      setHeading: ({ level }) => ({ commands }) => {
+        const safeLevel = Math.min(6, Math.max(1, Number(level) || 1));
+        return commands.setNode(this.name, { level: safeLevel });
+      },
+    };
+  },
   parseMarkdown: (token, helpers) => {
     const level = Math.min(6, Math.max(1, Number(token.depth) || 1));
     return { type: "heading", attrs: { level }, content: helpers.parseInline(token.tokens || []) };
