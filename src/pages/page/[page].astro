@@ -78,7 +78,7 @@ const page = {
   data,
   total,
   url: {
-    current: currentPage === 1 ? "/" : `/${currentPage}/`,
+    current: `/page/${currentPage}/`,
     prev: currentPage > 1 ? (currentPage === 2 ? "/" : `/page/${currentPage - 1}/`) : undefined,
     next: currentPage < lastPage ? `/page/${currentPage + 1}/` : undefined,
   },
