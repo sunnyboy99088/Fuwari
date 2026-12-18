@@ -23,14 +23,14 @@ async function getRuntime() {
     const createJavaScriptRegexEngine = jsEngineModule.createJavaScriptRegexEngine;
 
     const supportedLanguages = [
-      "astro", "bash", "css", "diff", "dockerfile", "html", "ini",
+      "astro", "shellscript", "css", "diff", "docker", "html", "ini",
       "javascript", "json", "jsx", "markdown", "python", "sql", "text",
       "toml", "typescript", "tsx", "xml", "yaml", "powershell",
     ];
     const aliases: Record<string, string> = {
-      js: "javascript", ts: "typescript", sh: "bash", shell: "bash",
+      js: "javascript", ts: "typescript", sh: "shellscript", bash: "shellscript", shell: "shellscript", dockerfile: "docker",
       yml: "yaml", md: "markdown", ps: "powershell", ps1: "powershell",
-      txt: "text", plaintext: "text", shellsession: "bash",
+      txt: "text", plaintext: "text", shellsession: "shellscript", ansi: "text",
     };
 
     const highlighter = await createHighlighter({
