@@ -110,9 +110,7 @@ $$
 :::
 
 
-<div class="video-container" style="max-width:1337px;aspect-ratio:1337/752"><iframe src="https://www.youtube.com/embed/-1pSwiCZHsc?list=RD-1pSwiCZHsc" title="林姍姍 - 連鎖反應『Don't you fight it baby』【動態歌詞Lyrics】" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<iframe width="1337" height="752" src="https://player.bilibili.com/player.html?bvid=BV1ew41187wa&amp;page=1" title="视频播放器" frameborder="0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
 
-<div class="video-container" style="max-width:1337px;aspect-ratio:1337/752"><iframe src="https://player.bilibili.com/player.html?bvid=BV1ew41187wa&amp;page=1" title="视频播放器" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-
-<iframe width="1337" height="752" src="https://player.bilibili.com/player.html?bvid=BV1ew41187wa&amp;page=1" title="林姍姍 - 連鎖反應『Don&#39;t you fight it baby』【動態歌詞Lyrics】" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<iframe width="1337" height="752" src="https://www.youtube.com/embed/-1pSwiCZHsc?list=RD-1pSwiCZHsc" title="林姍姍 - 連鎖反應『Don't you fight it baby』【動態歌詞Lyrics】" frameborder="0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
