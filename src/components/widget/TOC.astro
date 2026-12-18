@@ -95,63 +95,80 @@ class TableOfContents extends HTMLElement {
     refreshActiveFromScroll = () => {
         if (!this.headings.length) return;
 
-        // Keep the section active while reading its content, not only while
-        // the heading line itself intersects the viewport.
-        const activationLine = Math.max(120, Math.min(window.innerHeight * 0.28, 240));
-        let current = 0;
+        // A heading represents the whole content range up to the next heading
+        // of the same or a higher level. Highlight every range that is still
+        // visible in the viewport, so the previous section remains active
+        // while its trailing content and the next heading are both on screen.
+        const viewportTop = 0;
+        const viewportBottom = window.innerHeight;
+        const nextActive = new Array(this.headings.length).fill(false);
+
         for (let i = 0; i < this.headings.length; i++) {
-            if (this.headings[i].getBoundingClientRect().top <= activationLine) current = i;
-            else break;
-        }
+            const heading = this.headings[i];
+            if (!heading) continue;
 
-        if (current === this.activeHeadingIndex && this.active.some(Boolean)) return;
-        this.activeHeadingIndex = current;
-        this.active.fill(false);
+            const depth = Number(heading.tagName.substring(1));
+            const sectionTop = heading.getBoundingClientRect().top;
+            let sectionBottom = Number.POSITIVE_INFINITY;
 
-        // Highlight the current heading and its nearest heading ancestors,
-        // matching the nested active-section behavior of the reference theme.
-        this.active[current] = true;
-        let depth = Number(this.headings[current].tagName.substring(1));
-        for (let i = current - 1; i >= 0; i--) {
-            const previousDepth = Number(this.headings[i].tagName.substring(1));
-            if (previousDepth < depth) {
-                this.active[i] = true;
-                depth = previousDepth;
+            for (let j = i + 1; j < this.headings.length; j++) {
+                const nextHeading = this.headings[j];
+                if (!nextHeading) continue;
+                const nextDepth = Number(nextHeading.tagName.substring(1));
+                if (nextDepth <= depth) {
+                    sectionBottom = nextHeading.getBoundingClientRect().top;
+                    break;
+                }
             }
-            if (depth <= 2) break;
+
+            if (sectionTop < viewportBottom && sectionBottom > viewportTop) {
+                nextActive[i] = true;
+
+                // Keep the nearest parent heading active for nested sections.
+                let parentDepth = depth;
+                for (let j = i - 1; j >= 0; j--) {
+                    const previousDepth = Number(this.headings[j]?.tagName.substring(1));
+                    if (previousDepth < parentDepth) {
+                        nextActive[j] = true;
+                        parentDepth = previousDepth;
+                    }
+                    if (parentDepth <= 2) break;
+                }
+            }
         }
 
+        const changed = nextActive.some((value, index) => value !== this.active[index]);
+        if (!changed) return;
+
+        this.active = nextActive;
         this.update();
     };
 
     toggleActiveHeading = () => {
-        let i = this.active.length - 1;
-        let min = this.active.length - 1, max = -1;
-        while (i >= 0 && !this.active[i]) {
-            this.tocEntries[i].classList.remove(this.visibleClass);
-            i--;
-        }
-        while (i >= 0 && this.active[i]) {
-            this.tocEntries[i].classList.add(this.visibleClass);
-            min = Math.min(min, i);
-            max = Math.max(max, i);
-            i--;
-        }
-        while (i >= 0) {
-            this.tocEntries[i].classList.remove(this.visibleClass);
-            i--;
-        }
+        let min = this.active.length;
+        let max = -1;
+
+        // Apply state to every visible section independently. Do not only mark
+        // the final consecutive run: multiple adjacent sections can be visible.
+        this.active.forEach((isActive, index) => {
+            this.tocEntries[index]?.classList.toggle(this.visibleClass, isActive);
+            if (isActive) {
+                min = Math.min(min, index);
+                max = Math.max(max, index);
+            }
+        });
+
         if (min > max) {
-            this.activeIndicator?.setAttribute("style", `opacity: 0`);
-        } else {
-            // The indicator is absolutely positioned inside this custom element,
-            // so calculate coordinates relative to this element (not the scroll wrapper).
-            let parentOffset = this.getBoundingClientRect().top;
-            let scrollOffset = this.tocEl?.scrollTop || 0;
-            let top = this.tocEntries[min].getBoundingClientRect().top - parentOffset + scrollOffset;
-            let bottom = this.tocEntries[max].getBoundingClientRect().bottom - parentOffset + scrollOffset;
-            this.activeIndicator?.setAttribute("style", `top: ${top}px; height: ${bottom - top}px`);
+            this.activeIndicator?.setAttribute("style", "opacity: 0");
+            return;
         }
+
+        // One continuous rounded indicator spans all active TOC rows.
+        const parentOffset = this.getBoundingClientRect().top;
+        const scrollOffset = this.tocEl?.scrollTop || 0;
+        const top = this.tocEntries[min].getBoundingClientRect().top - parentOffset + scrollOffset;
+        const bottom = this.tocEntries[max].getBoundingClientRect().bottom - parentOffset + scrollOffset;
+        this.activeIndicator?.setAttribute("style", `top: ${top}px; height: ${bottom - top}px; opacity: 1`);
     };
 
     scrollToActiveHeading = () => {
