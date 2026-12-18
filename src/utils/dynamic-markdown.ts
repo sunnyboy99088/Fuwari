@@ -1,3 +1,4 @@
+import "../plugins/expressive-code/register";
 import { runExpressiveCodeHooks } from "../plugins/expressive-code/plugin-hooks";
 
 interface Heading {
