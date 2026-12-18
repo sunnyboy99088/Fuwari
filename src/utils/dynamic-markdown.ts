@@ -360,24 +360,50 @@ async function getExpressiveRuntime(requestedTheme?: string) {
   return runtimePromise;
 }
 
+const CODE_THEMES = [
+  ["github-dark", "GitHub Dark"], ["github-light", "GitHub Light"],
+  ["dracula", "Dracula"], ["one-dark-pro", "One Dark Pro"],
+  ["monokai", "Monokai"], ["nord", "Nord"],
+  ["tokyo-night", "Tokyo Night"], ["material-theme-darker", "Material Darker"],
+] as const;
+
 async function renderExpressiveCode(token: any, fallback: (token: any) => string) {
   const info = String(token.info || "").trim();
-  const [rawLanguage = "text", ...metaParts] = info.split(/\s+/);
+  const [rawLanguage = "text", ...metaParts] = info.split(/\\s+/);
   const language = rawLanguage.toLowerCase();
   if (language === "ansi") return { html: fallback(token), css: "" };
-  // Per-block override: ```ts theme=dracula or theme="one-dark-pro".
   const meta = metaParts.join(" ");
-  const themeMatch = meta.match(/(?:^|\s)theme=(?:"([^"]+)"|\x27([^\x27]+)\x27|([^\s]+))/i);
+  const themeMatch = meta.match(/(?:^|\\s)theme=(?:"([^"]+)"|\\x27([^\\x27]+)\\x27|([^\\s]+))/i);
   const requestedTheme = (themeMatch?.[1] || themeMatch?.[2] || themeMatch?.[3] || "").trim();
-  const cleanMeta = meta.replace(/(?:^|\s)theme=(?:"[^"]+"|\x27[^\x27]+\x27|[^\s]+)/i, " ").trim();
+  const cleanMeta = meta.replace(/(?:^|\\s)theme=(?:"[^"]+"|\\x27[^\\x27]+\\x27|[^\\s]+)/i, " ").trim();
+  const availableThemes = CODE_THEMES.map(([id]) => id);
+  const defaultTheme = availableThemes.includes(requestedTheme) ? requestedTheme : "github-dark";
+  const variants: string[] = [];
+  const cssParts: string[] = [];
   try {
-    const runtime = await getExpressiveRuntime(requestedTheme || undefined);
-    const rendered = await runtime.engine.render({ code: token.content, language: language || "text", meta: cleanMeta, locale: "zh-CN" });
-    const blockStyles = Array.from(rendered.styles?.values?.() || [])
-      .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
-      .filter(Boolean).join("\n");
-    const css = [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\n");
-    return { html: runtime.toHtml(rendered.renderedGroupAst), css };
+    const shiki = await import("shiki");
+    const bundledThemes = shiki.bundledThemes || {};
+    for (const [theme] of CODE_THEMES) {
+      if (!Object.prototype.hasOwnProperty.call(bundledThemes, theme)) continue;
+      try {
+        const runtime = await getExpressiveRuntime(theme);
+        const rendered = await runtime.engine.render({ code: token.content, language: language || "text", meta: cleanMeta, locale: "zh-CN" });
+        const blockStyles = Array.from(rendered.styles?.values?.() || [])
+          .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
+          .filter(Boolean).join("\\n");
+        cssParts.push(runtime.baseStyles, runtime.themeStyles, blockStyles);
+        variants.push('<div class="code-theme-variant" data-code-theme="' + theme + '">' + runtime.toHtml(rendered.renderedGroupAst) + '</div>');
+      } catch (error) {
+        console.error("Expressive Code theme render failed:", theme, error);
+      }
+    }
+    if (!variants.length) return { html: fallback(token), css: "" };
+    const options = CODE_THEMES.filter(([id]) => variants.some((variant) => variant.includes('data-code-theme="' + id + '"')))
+      .map(([id, label]) => '<option value="' + id + '"' + (id === defaultTheme ? " selected" : "") + '>' + label + '</option>').join("");
+    const html = '<div class="code-theme-switcher" data-code-theme="' + defaultTheme + '">' +
+      '<div class="code-theme-toolbar"><span>代码主题</span><select class="code-theme-select" aria-label="切换此代码块主题">' + options + '</select></div>' +
+      variants.join("") + '</div>';
+    return { html, css: [...new Set(cssParts.filter(Boolean))].join("\\n") };
   } catch (error) {
     console.error("Expressive Code render failed; using Shiki fallback:", error);
     return { html: fallback(token), css: "" };
