@@ -113,9 +113,11 @@ $$
 <iframe src="https://www.youtube-nocookie.com/embed/WpT0lJY46Nk?list=RDWpT0lJY46Nk" title="视频播放器" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 </div>
 
-<iframe src="https://youtu.be/WpT0lJY46Nk?list=RDWpT0lJY46Nk" title="视频播放器" width="100%" height="450" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
-<iframe src="https://www.bilibili.com/video/BV1jsCHzmEHH?t=3.4" title="视频播放器" width="100%" height="450" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<div class="video-container">
+<iframe src="https://player.bilibili.com/player.html?bvid=BV1jsCHzmEHH&amp;page=1&amp;high_quality=1&amp;danmaku=0" title="视频播放器" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
 
 
 ![图片说明](/api/media?key=uploads%2F2026%2F12%2Fc35f1b12-3eb3-4e06-a797-229bd5a47d51.webp)
