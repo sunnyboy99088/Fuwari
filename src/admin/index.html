@@ -210,8 +210,8 @@ let editingHtmlSource=false;
 function openHtmlSourceDialog(existing=""){const dialog=$("htmlSourceDialog"),input=$("htmlSourceInput"),preview=$("htmlSourcePreview");editingHtmlSource=arguments.length>0;input.value=existing||"";const update=()=>{preview.srcdoc="<!doctype html><meta charset='utf-8'><style>body{font:14px system-ui;padding:12px;overflow-wrap:anywhere}img,video{max-width:100%}</style>"+input.value.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script\\s*>/gi,"").replace(/\\son[a-z]+\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)/gi,"").replace(/javascript\\s*:/gi,"")};input.oninput=update;update();dialog.showModal();input.focus();}
 $("htmlSourceBtn").onclick=()=>openHtmlSourceDialog();
 $("htmlSourceCancel").onclick=()=> $("htmlSourceDialog").close();
-$("htmlSourceInsert").onclick=async()=>{const html=$("htmlSourceInput").value.trim();if(!html){$("editorError").textContent="请先粘贴 HTML 源码";return;}try{const ed=await ensureTiptap();ed.insertHtmlBlock(html);$("htmlSourceDialog").close();}catch(e){$("editorError").textContent="HTML 插入失败："+e.message}};
-$("tiptapEditor").addEventListener("fuwari-edit-html",event=>openHtmlSourceDialog(event.detail?.html||""));
+$("htmlSourceInsert").onclick=async()=>{const html=$("htmlSourceInput").value.trim();if(!html){$("editorError").textContent="请先粘贴 HTML 源码";return;}try{const ed=await ensureTiptap();if(editingHtmlSourcePos!==null){if(!ed.updateHtmlBlockAt(editingHtmlSourcePos,html))throw Error("未能定位原 HTML 区块，请重新选择插入位置");}else{ed.insertHtmlBlock(html);}$("htmlSourceDialog").close();}catch(e){$("editorError").textContent="HTML 插入失败："+e.message}};
+$("tiptapEditor").addEventListener("fuwari-edit-html",event=>openHtmlSourceDialog(event.detail?.html||"",event.detail?.pos??null));
 \ndocument.querySelectorAll("[data-cmd]").forEach(btn=>btn.addEventListener("click",async()=>{
  const ed=await ensureTiptap(), chain=ed.editor.chain().focus(), cmd=btn.dataset.cmd;
  if(cmd==="undo")chain.undo().run();else if(cmd==="redo")chain.redo().run();
