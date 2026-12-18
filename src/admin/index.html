@@ -235,6 +235,17 @@ body{background:var(--page-bg)}
 :root.dark .post-actions .post-action-delete{background:oklch(.31 .075 calc(var(--hue) + 335));color:oklch(.86 .11 calc(var(--hue) + 335))}
 .post-actions .post-action-publish:hover{filter:brightness(1.08)}
 @media(max-width:680px){.post-actions .post-action-preview,.post-actions .post-action-publish,.post-actions .post-action-pin,.post-actions .post-action-featured,.post-actions .post-action-edit,.post-actions .post-action-delete{width:100%;white-space:nowrap}}
+
+/* Refined publication date picker — follows the active theme color. */
+.date-input-wrap{position:relative;display:flex;align-items:center;min-width:0}
+.date-input{width:100%;height:48px;padding:0 15px;border:1px solid color-mix(in oklab,var(--primary) 22%,var(--admin-border));border-radius:12px;background:linear-gradient(135deg,color-mix(in oklab,var(--primary) 7%,var(--page-bg)),var(--page-bg));color:var(--deep-text);font:600 14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.025em;accent-color:var(--primary);cursor:pointer;transition:border-color .18s,box-shadow .18s,background .18s}
+.date-input:hover{border-color:color-mix(in oklab,var(--primary) 48%,var(--admin-border))}
+.date-input:focus{outline:0;border-color:var(--primary);background:color-mix(in oklab,var(--primary) 8%,var(--page-bg));box-shadow:0 0 0 4px color-mix(in oklab,var(--primary) 14%,transparent)}
+.date-input::-webkit-calendar-picker-indicator{width:19px;height:19px;margin-left:8px;padding:4px;border-radius:6px;cursor:pointer;opacity:.72;transition:background .15s,opacity .15s}
+.date-input::-webkit-calendar-picker-indicator:hover{opacity:1;background:color-mix(in oklab,var(--primary) 16%,transparent)}
+:root.dark .date-input::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.82}
+.date-input-hint{position:absolute;right:48px;pointer-events:none;color:var(--muted);font-size:11px;opacity:.75}
+@media(max-width:680px){.date-input{height:46px}.date-input-hint{display:none}}
 </style></head><body><div class="shell">
 <header class="navbar"><a class="brand" href="/"><span class="brand-mark">F</span><span>Fuwari</span></a><div class="nav-right"><div class="account-actions hidden" id="accountActions"><span class="account-chip"><i></i><span id="welcome"></span></span><button class="logout-btn" id="logout" type="button">退出登录</button></div><button class="plain-btn" id="themeToggle" aria-label="切换主题">◐</button><a class="plain-btn" href="/">返回博客 ↗</a></div></header>
 <main class="container">
@@ -273,7 +284,7 @@ body{background:var(--page-bg)}
 <input id="bodyImageFile" type="file" accept="image/*" hidden>
 </div>
 <div class="field"><label for="postStatus">发布状态</label><select class="editor-input" id="postStatus"><option value="draft">草稿（不公开）</option><option value="published">立即发布</option></select></div>
-<div class="field"><label for="postPublished">发布日期</label><input class="editor-input" id="postPublished" type="date"></div>
+<div class="field"><label for="postPublished">发布日期</label><div class="date-input-wrap"><input class="editor-input date-input" id="postPublished" type="date" aria-label="选择发布日期"><span class="date-input-hint">选择文章发布日期</span></div></div>
 </div><div class="editor-actions"><button class="btn-primary" id="savePost">保存文章</button><button class="btn-soft" id="previewPost">预览线上页面</button><span class="muted" id="saveHint"></span></div><p class="error" id="editorError" role="alert"></p></section>
 <p class="footer-note">Fuwari · 内容管理后台</p></section>
 </main></div>
