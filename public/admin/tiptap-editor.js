@@ -49,7 +49,7 @@ const HtmlSourceBlock = Node.create({
   parseHTML() { return [{ tag: "div[data-fuwari-html-source]", getAttrs: el => ({ html: el.getAttribute("data-html-source") || "" }) }]; },
   renderHTML({ node }) { return ["div", { "data-fuwari-html-source": "", "data-html-source": node.attrs.html, class: "fuwari-html-source-placeholder" }, "HTML 源码区块"]; },
   addNodeView() {
-    return ({ node }) => {
+    return ({ node, getPos }) => {
       const wrap = document.createElement("div");
       wrap.className = "fuwari-html-source-node";
       const label = document.createElement("div");
@@ -230,7 +230,7 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
       Link.configure({ openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] }),
       Image.configure({ inline: false, allowBase64: false }),
       Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
-      Admonition, MathBlock, InlineMath, Video, Markdown.configure({ markedOptions: { gfm: true, breaks: false } }),
+      HtmlSourceBlock, Admonition, MathBlock, InlineMath, Video, Markdown.configure({ markedOptions: { gfm: true, breaks: false } }),
     ],
     content: initialMarkdown,
     contentType: "markdown",
