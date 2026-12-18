@@ -30,7 +30,7 @@ export default defineConfig({
 	adapter: cloudflare({ mode: "directory" }),
 	site: "https://fuwari-9j9.pages.dev/",
 	base: "/",
-	trailingSlash: "always",
+	trailingSlash: "ignore",
 	integrations: [
 		tailwind({
 			nesting: true,
