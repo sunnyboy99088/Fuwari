@@ -350,7 +350,7 @@ async function getExpressiveRuntime(requestedTheme?: string | Record<string, any
 
 async function renderExpressiveCode(token: any, fallback: (token: any) => string) {
   const info = String(token.info || "").trim();
-  const [rawLanguage = "text", ...metaParts] = info.split(/\\s+/);
+  const [rawLanguage = "text", ...metaParts] = info.split(/\s+/);
   const initial = {
     code: String(token.content || ""),
     language: rawLanguage.toLowerCase() || "text",
@@ -421,7 +421,7 @@ async function renderDynamicMarkdownUncached(source: string) {
   let highlightedChars = 0;
 
   const fallbackFence = (token: any, highlight = true) => {
-    const rawLanguage = token.info.trim().split(/\\s+/)[0].toLowerCase();
+    const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase();
     const language = aliases[rawLanguage] || rawLanguage || "text";
     let highlighted: string;
     if (highlight) {
