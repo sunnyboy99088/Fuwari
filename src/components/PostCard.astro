@@ -1,6 +1,5 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import path from "node:path";
 import { Icon } from "astro-icon/components";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
@@ -95,7 +94,7 @@ const remarkPluginFrontmatter = rendered?.remarkPluginFrontmatter ?? { excerpt, 
                   class="transition opacity-0 group-hover:opacity-100 scale-50 group-hover:scale-100 text-white text-5xl">
             </Icon>
         </div>
-        <ImageWrapper src={image} basePath={entry ? path.join("content/posts/", getDir(entry.id)) : "/"} alt="文章封面图片"
+        <ImageWrapper src={image} basePath={entry ? `content/posts/${getDir(entry.id)}` : "/"} alt="文章封面图片"
                   class="w-full h-full">
         </ImageWrapper>
     </a>}
