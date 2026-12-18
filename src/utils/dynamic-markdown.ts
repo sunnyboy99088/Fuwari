@@ -392,7 +392,7 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
           .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
           .filter(Boolean).join("\n");
         cssParts.push(runtime.baseStyles, runtime.themeStyles, blockStyles);
-        variants.push('<div class="code-theme-variant" data-code-theme="' + theme + '">' + runtime.toHtml(rendered.renderedGroupAst) + '</div>');
+        variants.push('<div class="code-theme-variant" data-code-theme="' + theme + '"' + (theme === defaultTheme ? "" : " hidden") + '>' + runtime.toHtml(rendered.renderedGroupAst) + '</div>');
       } catch (error) {
         console.error("Expressive Code theme render failed:", theme, error);
       }
@@ -467,7 +467,7 @@ export async function renderDynamicMarkdown(source: string) {
     (_match: string, id: string) => env.katexFragments?.[Number(id)] || ""
   );
   const codeWithStyles = env.expressiveCss?.length
-    ? code + '<style data-expressive-code-styles>' + [...new Set(env.expressiveCss)].join('\\n') + '</style>'
+    ? code + '<style data-expressive-code-styles>' + [...new Set(env.expressiveCss)].join("\\n") + '</style>'
     : code;
   return { code: codeWithStyles, metadata: { headings: env.headings || [] } };
 }
