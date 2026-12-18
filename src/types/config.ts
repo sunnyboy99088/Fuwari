@@ -99,4 +99,5 @@ export type BlogPostData = {
 
 export type ExpressiveCodeConfig = {
 	theme: string;
+	themes?: string[];
 };
