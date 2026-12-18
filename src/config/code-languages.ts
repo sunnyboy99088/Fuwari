@@ -9,7 +9,7 @@ export const codeLanguageAliases: Record<string, string> = {
   ts: "typescript", tsx: "tsx", mts: "typescript", cts: "typescript",
   // Shells and command lines
   sh: "bash", shell: "bash", zsh: "bash", fish: "fish", bash: "bash",
-  shellscript: "bash", shellsession: "console", console: "console", terminal: "console",
+  shellscript: "bash", shellsession: "shellsession", terminal: "shellsession",
   ps: "powershell", ps1: "powershell", pwsh: "powershell",
   bat: "bat", cmd: "bat", batch: "bat",
   // Web
