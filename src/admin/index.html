@@ -175,4 +175,5 @@ for(const id of ["themeName","themeBg","themeFg","themeComment","themeString","t
 $("themeJson").addEventListener("input",()=>{try{const t=JSON.parse($("themeJson").value);if(t&&t.colors)applyThemeToEditor(t)}catch{}});
 $("themeImport").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>512000)throw Error("主题文件不能超过 500 KB");const t=JSON.parse(await file.text());if(!t||!t.colors||!Array.isArray(t.tokenColors||[]))throw Error("不是有效的 VS Code 主题 JSON");applyThemeToEditor(t);editingCodeThemeId=null;$("themeHint").textContent="已导入："+file.name}catch(err){alert(err.message)}e.target.value=""};
 $("saveCodeTheme").onclick=async()=>{try{const theme=JSON.parse($("themeJson").value);if(!theme.name)theme.name=$("themeName").value.trim();const name=$("themeName").value.trim()||theme.name;if(!name)throw Error("请填写主题名称");const body={id:editingCodeThemeId,name,theme};await api("/api/admin/code-themes",{method:editingCodeThemeId?"PUT":"POST",body:JSON.stringify(body)});$("themeHint").textContent="主题已保存到 D1";newCodeTheme();await loadCodeThemes()}catch(e){$("themeHint").textContent=e.message}};
-\n</script></body></html>
+
+</script></body></html>
