@@ -109,6 +109,8 @@ $$
 5在这里输入提示内容。
 :::
 
+<iframe src="https://youtu.be/WpT0lJY46Nk?list=RDWpT0lJY46Nk" title="视频播放器" width="100%" height="450" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
 <iframe src="https://www.bilibili.com/video/BV1jsCHzmEHH?t=3.4" title="视频播放器" width="100%" height="450" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 
 
