@@ -310,52 +310,54 @@ async function getRuntime() {
   return runtimePromise;
 }
 
-let expressiveRuntimePromise: Promise<any> | undefined;
+const expressiveRuntimeCache = new Map<string, Promise<any>>();
 
-async function getExpressiveRuntime() {
-  expressiveRuntimePromise ??= (async () => {
-    const [core, hast, frames, shikiPlugin, textMarkers, collapsible, lineNumbers, config, languageBadge, customCopy] =
-      await Promise.all([
-        import("@expressive-code/core"),
-        import("@expressive-code/core/hast"),
-        import("@expressive-code/plugin-frames"),
-        import("@expressive-code/plugin-shiki"),
-        import("@expressive-code/plugin-text-markers"),
-        import("@expressive-code/plugin-collapsible-sections"),
-        import("@expressive-code/plugin-line-numbers"),
-        import("../config"),
-        import("../plugins/expressive-code/language-badge"),
-        import("../plugins/expressive-code/custom-copy-button"),
-      ]);
-
-    const engine = new core.ExpressiveCodeEngine({
-      themes: [config.expressiveCodeConfig.theme],
-      plugins: [
-        frames.pluginFrames({ showCopyToClipboardButton: false }),
-        shikiPlugin.pluginShiki({ engine: "javascript" }),
-        textMarkers.pluginTextMarkers(),
-        collapsible.pluginCollapsibleSections(),
-        lineNumbers.pluginLineNumbers(),
-        languageBadge.pluginLanguageBadge(),
-        customCopy.pluginCustomCopyButton(),
-      ],
-      defaultProps: { wrap: true, overridesByLang: { shellsession: { showLineNumbers: false } } },
-      styleOverrides: {
-        codeBackground: "var(--codeblock-bg)",
-        borderRadius: "0.75rem",
-        borderColor: "none",
-        codeFontSize: "0.875rem",
-        codeFontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
-        codeLineHeight: "1.5rem",
-      },
-      minSyntaxHighlightingColorContrast: 5.5,
-      defaultLocale: "zh-CN",
-    });
-
-    const [baseStyles, themeStyles] = await Promise.all([engine.getBaseStyles(), engine.getThemeStyles()]);
-    return { engine, toHtml: hast.toHtml, baseStyles, themeStyles };
-  })();
-  return expressiveRuntimePromise;
+async function getExpressiveRuntime(requestedTheme?: string) {
+  const [config, shiki] = await Promise.all([import("../config"), import("shiki")]);
+  const bundledThemes = shiki.bundledThemes || {};
+  const defaultThemes = config.expressiveCodeConfig.themes?.length
+    ? config.expressiveCodeConfig.themes
+    : [config.expressiveCodeConfig.theme || "github-dark", "github-light"];
+  const selectedThemes = requestedTheme && Object.prototype.hasOwnProperty.call(bundledThemes, requestedTheme)
+    ? [requestedTheme]
+    : defaultThemes;
+  const cacheKey = selectedThemes.join("|");
+  let runtimePromise = expressiveRuntimeCache.get(cacheKey);
+  if (!runtimePromise) {
+    runtimePromise = (async () => {
+      const [core, hast, frames, shikiPlugin, textMarkers, collapsible, lineNumbers, languageBadge, customCopy] =
+        await Promise.all([
+          import("@expressive-code/core"),
+          import("@expressive-code/core/hast"),
+          import("@expressive-code/plugin-frames"),
+          import("@expressive-code/plugin-shiki"),
+          import("@expressive-code/plugin-text-markers"),
+          import("@expressive-code/plugin-collapsible-sections"),
+          import("@expressive-code/plugin-line-numbers"),
+          import("../plugins/expressive-code/language-badge"),
+          import("../plugins/expressive-code/custom-copy-button"),
+        ]);
+      const engine = new core.ExpressiveCodeEngine({
+        themes: selectedThemes,
+        plugins: [
+          frames.pluginFrames({ showCopyToClipboardButton: false }),
+          shikiPlugin.pluginShiki({ engine: "javascript" }),
+          textMarkers.pluginTextMarkers(),
+          collapsible.pluginCollapsibleSections(),
+          lineNumbers.pluginLineNumbers(),
+          languageBadge.pluginLanguageBadge(),
+          customCopy.pluginCustomCopyButton(),
+        ],
+        defaultProps: { wrap: true, overridesByLang: { shellsession: { showLineNumbers: false } } },
+        minSyntaxHighlightingColorContrast: 5.5,
+        defaultLocale: "zh-CN",
+      });
+      const [baseStyles, themeStyles] = await Promise.all([engine.getBaseStyles(), engine.getThemeStyles()]);
+      return { engine, toHtml: hast.toHtml, baseStyles, themeStyles };
+    })();
+    expressiveRuntimeCache.set(cacheKey, runtimePromise);
+  }
+  return runtimePromise;
 }
 
 async function renderExpressiveCode(token: any, fallback: (token: any) => string) {
@@ -363,22 +365,19 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
   const [rawLanguage = "text", ...metaParts] = info.split(/\s+/);
   const language = rawLanguage.toLowerCase();
   if (language === "ansi") return { html: fallback(token), css: "" };
-
+  // Per-block override: ```ts theme=dracula or theme="one-dark-pro".
+  const meta = metaParts.join(" ");
+  const themeMatch = meta.match(/(?:^|\s)theme=(?:"([^"]+)"|\x27([^\x27]+)\x27|([^\s]+))/i);
+  const requestedTheme = (themeMatch?.[1] || themeMatch?.[2] || themeMatch?.[3] || "").trim();
+  const cleanMeta = meta.replace(/(?:^|\s)theme=(?:"[^"]+"|\x27[^\x27]+\x27|[^\s]+)/i, " ").trim();
   try {
-    const runtime = await getExpressiveRuntime();
-    const rendered = await runtime.engine.render({
-      code: token.content,
-      language: language || "text",
-      meta: metaParts.join(" "),
-      locale: "zh-CN",
-    });
+    const runtime = await getExpressiveRuntime(requestedTheme || undefined);
+    const rendered = await runtime.engine.render({ code: token.content, language: language || "text", meta: cleanMeta, locale: "zh-CN" });
     const blockStyles = Array.from(rendered.styles?.values?.() || [])
       .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
-      .filter(Boolean)
-      .join("\n");
+      .filter(Boolean).join("\n");
     const css = [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\n");
-    const html = runtime.toHtml(rendered.renderedGroupAst);
-    return { html, css };
+    return { html: runtime.toHtml(rendered.renderedGroupAst), css };
   } catch (error) {
     console.error("Expressive Code render failed; using Shiki fallback:", error);
     return { html: fallback(token), css: "" };
