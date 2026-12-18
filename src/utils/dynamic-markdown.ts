@@ -1,3 +1,5 @@
+import { runExpressiveCodeHooks } from "../plugins/expressive-code/plugin-hooks";
+
 interface Heading {
   depth: number;
   slug: string;
@@ -363,26 +365,51 @@ async function getExpressiveRuntime(requestedTheme?: string | Record<string, any
 async function renderExpressiveCode(token: any, fallback: (token: any) => string) {
   const info = String(token.info || "").trim();
   const [rawLanguage = "text", ...metaParts] = info.split(/\\s+/);
-  const language = rawLanguage.toLowerCase();
-  if (language === "ansi") return { html: fallback(token), css: "" };
+  const initial = {
+    code: String(token.content || ""),
+    language: rawLanguage.toLowerCase() || "text",
+    meta: metaParts.join(" "),
+    locale: "zh-CN",
+  };
+  const context = await runExpressiveCodeHooks("beforeRender", initial);
+  const renderToken = {
+    ...token,
+    content: context.code,
+    info: [context.language, context.meta].filter(Boolean).join(" "),
+  };
+
+  if (context.language === "ansi") {
+    const result = await runExpressiveCodeHooks("afterRender", {
+      ...context,
+      html: fallback(renderToken),
+      css: "",
+    });
+    return { html: result.html || "", css: result.css || "" };
+  }
+
   try {
     const runtime = await getExpressiveRuntime("github-dark");
     const rendered = await runtime.engine.render({
-      code: token.content,
-      language: language || "text",
-      meta: metaParts.join(" "),
-      locale: "zh-CN",
+      code: context.code,
+      language: context.language,
+      meta: context.meta,
+      locale: context.locale,
     });
     const blockStyles = Array.from(rendered.styles?.values?.() || [])
       .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
-      .filter(Boolean).join("\n");
-    return {
+      .filter(Boolean).join("\\n");
+    const result = await runExpressiveCodeHooks("afterRender", {
+      ...context,
       html: runtime.toHtml(rendered.renderedGroupAst),
-      css: [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\n"),
-    };
+      css: [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\\n"),
+    });
+    return { html: result.html || "", css: result.css || "" };
   } catch (error) {
     console.error("Expressive Code render failed; using Shiki fallback:", error);
-    return { html: fallback(token), css: "" };
+    const failed = await runExpressiveCodeHooks("onRenderError", { ...context, error });
+    const html = failed.html || fallback({ ...renderToken, content: failed.code });
+    const recovered = await runExpressiveCodeHooks("afterRender", { ...failed, html, css: failed.css || "" });
+    return { html: recovered.html || html, css: recovered.css || "" };
   }
 }
 
