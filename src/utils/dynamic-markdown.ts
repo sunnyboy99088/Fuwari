@@ -429,8 +429,8 @@ async function renderDynamicMarkdownUncached(source: string) {
 
   // CMS Markdown is untrusted in size. Bound expensive highlighting work per request
   // so large code-demo articles cannot exhaust the Cloudflare Worker CPU budget.
-  const MAX_EXPRESSIVE_BLOCKS = 24;
-  const MAX_EXPRESSIVE_CHARS = 24_000;
+  const MAX_EXPRESSIVE_BLOCKS = 64;
+  const MAX_EXPRESSIVE_CHARS = 48_000;
   const MAX_HIGHLIGHT_BLOCKS = 64;
   const MAX_HIGHLIGHT_CHARS = 72_000;
   let expressiveBlocks = 0;
