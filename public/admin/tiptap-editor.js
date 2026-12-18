@@ -16,7 +16,7 @@ const FencedCodeBlock = CodeBlock.extend({
   },
   markdownTokenizer: {
     name: "codeBlock", level: "block",
-    start: src => { const i = src.indexOf("```"); const j = src.indexOf("~~~"); const n = i < 0 ? j : j < 0 ? i : Math.min(i, j); return n; },
+    start: src => { const i = src.indexOf("```"); const j = src.indexOf("~~~"); const n = i < 0 ? j : j < 0 ? i : Math.min(i, j); return n < 0 ? undefined : n; },
     tokenize(src) {
       const m = src.match(/^(```+|~~~+)([^\n]*)\n([\s\S]*?)\n\1(?:\n|$)/);
       if (!m) return undefined;
@@ -55,7 +55,7 @@ const Admonition = Node.create({
   renderHTML({ node, HTMLAttributes }) { return ["aside", mergeAttributes(HTMLAttributes, { "data-fuwari-admonition": "", "data-kind": node.attrs.kind, "data-title": node.attrs.title, class: "fuwari-admonition fuwari-admonition-" + node.attrs.kind }), 0]; },
   markdownTokenizer: {
     name: "fuwariAdmonition", level: "block",
-    start: src => { const m = src.match(/^:::(?:note|tip|important|warning|caution)\b/m); return m ? m.index : -1; },
+    start: src => { const m = src.match(/^:::(?:note|tip|important|warning|caution)\b/m); return m ? m.index : undefined; },
     tokenize(src, tokens, lexer) {
       const m = src.match(/^:::(note|tip|important|warning|caution)(?:[ \t]+([^\n]+))?\n([\s\S]*?)\n:::(?:\n|$)/i);
       if (!m) return undefined;
@@ -70,7 +70,7 @@ const MathBlock = Node.create({
   addAttributes() { return { latex: { default: "" } }; },
   parseHTML() { return [{ tag: "div[data-math-block]", getAttrs: el => ({ latex: el.getAttribute("data-latex") || el.textContent || "" }) }]; },
   renderHTML({ node }) { return ["div", { "data-math-block": "", "data-latex": node.attrs.latex, class: "math-block" }, node.attrs.latex]; },
-  markdownTokenizer: { name: "mathBlock", level: "block", start: src => src.indexOf("$$"), tokenize(src) { const m = src.match(/^\$\$\s*\n([\s\S]*?)\n\$\$(?:\n|$)/); return m ? { type: "mathBlock", raw: m[0], latex: m[1] } : undefined; } },
+  markdownTokenizer: { name: "mathBlock", level: "block", start: src => { const i = src.indexOf("$"); return i < 0 ? undefined : i; }, tokenize(src) { const m = src.match(/^\$\$\s*\n([\s\S]*?)\n\$\$(?:\n|$)/); return m ? { type: "mathBlock", raw: m[0], latex: m[1] } : undefined; } },
   parseMarkdown(token) { return { type: "mathBlock", attrs: { latex: token.latex } }; },
   renderMarkdown(node) { return "$$\n" + node.attrs.latex + "\n$$"; },
 });
@@ -79,7 +79,7 @@ const Video = Node.create({
   addAttributes() { return { src: { default: "" }, title: { default: "视频播放器" }, width: { default: "960" }, height: { default: "540" } }; },
   parseHTML() { return [{ tag: "iframe[src]", getAttrs: el => ({ src: el.getAttribute("src"), title: el.getAttribute("title") || "视频播放器", width: el.getAttribute("width") || "960", height: el.getAttribute("height") || "540" }) }]; },
   renderHTML({ node }) { return ["div", { class: "video-container", "data-video-src": node.attrs.src }, ["iframe", { src: node.attrs.src, title: node.attrs.title, width: node.attrs.width, height: node.attrs.height, loading: "lazy", allowfullscreen: "true", frameborder: "0" }]]; },
-  markdownTokenizer: { name: "fuwariVideo", level: "block", start: src => { const i = src.toLowerCase().indexOf("<iframe"); return i; }, tokenize(src) { const m = src.match(/^<iframe\b([^>]*)>(?:[\s\S]*?<\/iframe>)?/i); if (!m) return undefined; const attr = name => { const hit = m[1].match(new RegExp(name + "=([^\\s>]+)", "i")); return hit ? hit[1].replace(/^["']|["']$/g, "") : ""; }; const frameSrc = attr("src"); return { type: "fuwariVideo", raw: m[0], src: frameSrc, title: attr("title") || "视频播放器", width: attr("width") || "960", height: attr("height") || "540" }; } },
+  markdownTokenizer: { name: "fuwariVideo", level: "block", start: src => { const i = src.toLowerCase().indexOf("<iframe"); return i < 0 ? undefined : i; }, tokenize(src) { const m = src.match(/^<iframe\b([^>]*)>(?:[\s\S]*?<\/iframe>)?/i); if (!m) return undefined; const attr = name => { const hit = m[1].match(new RegExp(name + "=([^\\s>]+)", "i")); return hit ? hit[1].replace(/^["']|["']$/g, "") : ""; }; const frameSrc = attr("src"); return { type: "fuwariVideo", raw: m[0], src: frameSrc, title: attr("title") || "视频播放器", width: attr("width") || "960", height: attr("height") || "540" }; } },
   parseMarkdown(token) { return { type: "fuwariVideo", attrs: { src: token.src, title: token.title, width: token.width, height: token.height } }; },
   renderMarkdown(node) { const a = node.attrs; return '<iframe src="' + a.src + '" title="' + safeText(a.title) + '" width="' + a.width + '" height="' + a.height + '" loading="lazy" allowfullscreen></iframe>'; },
 });
@@ -88,7 +88,7 @@ const InlineMath = Node.create({
   addAttributes() { return { latex: { default: "" } }; },
   parseHTML() { return [{ tag: "span[data-inline-math]", getAttrs: el => ({ latex: el.getAttribute("data-latex") || el.textContent || "" }) }]; },
   renderHTML({ node }) { return ["span", { "data-inline-math": "", "data-latex": node.attrs.latex, class: "math-inline" }, node.attrs.latex]; },
-  markdownTokenizer: { name: "inlineMath", level: "inline", start: src => src.indexOf("$"), tokenize(src) { const m = src.match(/^\$([^$\n]+)\$/); return m ? { type: "inlineMath", raw: m[0], latex: m[1] } : undefined; } },
+  markdownTokenizer: { name: "inlineMath", level: "inline", start: src => { const i = src.indexOf("$"); return i < 0 ? undefined : i; }, tokenize(src) { const m = src.match(/^\$([^$\n]+)\$/); return m ? { type: "inlineMath", raw: m[0], latex: m[1] } : undefined; } },
   parseMarkdown(token) { return { type: "inlineMath", attrs: { latex: token.latex } }; },
   renderMarkdown(node) { return "$" + node.attrs.latex + "$"; },
 });
