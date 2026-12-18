@@ -119,7 +119,7 @@ class TableOfContents extends HTMLElement {
             let scrollOffset = this.tocEl?.scrollTop || 0;
             let top = this.tocEntries[min].getBoundingClientRect().top - parentOffset + scrollOffset;
             let bottom = this.tocEntries[max].getBoundingClientRect().bottom - parentOffset + scrollOffset;
-            this.activeIndicator?.setAttribute("style", `top: ${top}px; height: ${bottom - top}px`);
+            this.activeIndicator?.setAttribute("style", `top: ${top}px; height: ${bottom - top}px; opacity: 1`);
         }
     };
 
