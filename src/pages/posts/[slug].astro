@@ -65,20 +65,8 @@ const published = new Date(entry.published_at.replace(" ", "T") + (entry.publish
 const updated = new Date(entry.updated_at.replace(" ", "T") + (entry.updated_at.includes("Z") ? "" : "Z"));
 let html = "";
 let headings: any[] = [];
-let customCodeThemes: Array<{id:string;name:string;theme:Record<string,any>}> = [];
 try {
-  const themeRows = await db.prepare("SELECT id,name,theme_json FROM code_themes ORDER BY name COLLATE NOCASE").all();
-  customCodeThemes = (themeRows.results || []).flatMap((row:any) => {
-    try {
-      const theme = JSON.parse(row.theme_json);
-      return [{ id: row.id, name: row.name, theme }];
-    } catch { return []; }
-  });
-} catch (error) {
-  console.error("Custom code themes unavailable:", error);
-}
-try {
-  const rendered = await renderDynamicMarkdown(entry.content_markdown || "", customCodeThemes);
+  const rendered = await renderDynamicMarkdown(entry.content_markdown || "");
   html = rendered.code;
   headings = rendered.metadata.headings || [];
 } catch (error) {
@@ -146,16 +134,6 @@ const jsonLd = {
         {!post.data.image && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
       </div>
       {post.data.image && <ImageWrapper id="post-cover" src={post.data.image} basePath="content/posts/" class="mb-8 rounded-xl banner-container onload-animation"/>}
-      <div class="code-theme-global-control">
-        <label for="global-code-theme">全部代码框主题</label>
-        <select id="global-code-theme" class="code-theme-global-select" aria-label="切换全部代码框主题">
-          <option value="github-dark">GitHub Dark</option><option value="github-light">GitHub Light</option>
-          <option value="dracula">Dracula</option><option value="one-dark-pro">One Dark Pro</option>
-          <option value="monokai">Monokai</option><option value="nord">Nord</option>
-          <option value="tokyo-night">Tokyo Night</option><option value="material-theme-darker">Material Darker</option>
-          {customCodeThemes.map((theme) => <option value={theme.id}>{theme.name}</option>)}
-        </select>
-      </div>
       <Markdown class="mb-6 markdown-content onload-animation">
         <Fragment set:html={html} />
       </Markdown>
@@ -171,33 +149,5 @@ const jsonLd = {
     </a>
   </div>
 
-<script>
-const applyCodeTheme = (block: HTMLElement, theme: string) => {
-  block.dataset.codeTheme = theme;
-  block.querySelectorAll<HTMLElement>(".code-theme-variant").forEach((variant) => {
-    variant.hidden = variant.dataset.codeTheme !== theme;
-  });
-};
-const initializeCodeThemes = () => {
-  document.querySelectorAll<HTMLElement>(".code-theme-switcher").forEach((block) => {
-    const selected = block.querySelector<HTMLSelectElement>(".code-theme-select");
-    applyCodeTheme(block, selected?.value || block.dataset.codeTheme || "github-dark");
-  });
-};
-initializeCodeThemes();
-const globalThemePicker = document.getElementById("global-code-theme") as HTMLSelectElement | null;
-globalThemePicker?.addEventListener("change", () => {
-  document.querySelectorAll<HTMLElement>(".code-theme-switcher").forEach((block) => {
-    applyCodeTheme(block, globalThemePicker.value);
-    const local = block.querySelector<HTMLSelectElement>(".code-theme-select");
-    if (local) local.value = globalThemePicker.value;
-  });
-});
-document.addEventListener("change", (event) => {
-  const target = event.target;
-  if (!(target instanceof HTMLSelectElement) || !target.matches(".code-theme-select")) return;
-  const block = target.closest<HTMLElement>(".code-theme-switcher");
-  if (block) applyCodeTheme(block, target.value);
-});
-</script>
+
 </MainGridLayout>
