@@ -1,31 +1,38 @@
 ---
-
 import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
-import { getTagList } from "../../utils/content-utils";
 import { getTagUrl } from "../../utils/url-utils";
 import ButtonTag from "../control/ButtonTag.astro";
 import WidgetLayout from "./WidgetLayout.astro";
 
-const tags = await getTagList();
+export const prerender = false;
+const db = (Astro.locals as any).runtime?.env?.DB;
+if (!db) return new Response("内容服务暂不可用", { status: 503 });
+const result = await db.prepare(`
+  SELECT DISTINCT trim(j.value) AS name,
+         (SELECT COUNT(*) FROM posts p2
+          WHERE p2.status='published' AND p2.published_at IS NOT NULL
+            AND EXISTS (SELECT 1 FROM json_each(COALESCE(p2.tags_json,'[]')) x
+                        WHERE trim(CAST(x.value AS TEXT)) = trim(CAST(j.value AS TEXT)))) AS count
+  FROM posts p, json_each(CASE WHEN json_valid(p.tags_json) THEN p.tags_json ELSE '[]' END) j
+  WHERE p.status='published' AND p.published_at IS NOT NULL
+    AND trim(CAST(j.value AS TEXT)) <> ''
+  ORDER BY name COLLATE NOCASE
+`).all<{name:string;count:number}>();
+const tags = (result.results ?? []).map((t) => ({name:t.name,count:Number(t.count)}));
 
 const COLLAPSED_HEIGHT = "7.5rem";
-
 const isCollapsed = tags.length >= 20;
-
-interface Props {
-	class?: string;
-	style?: string;
-}
+interface Props { class?: string; style?: string; }
 const className = Astro.props.class;
 const style = Astro.props.style;
 ---
 <WidgetLayout name={i18n(I18nKey.tags)} id="tags" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT} class={className} style={style}>
-    <div class="flex gap-2 flex-wrap">
-        {tags.map(t => (
-            <ButtonTag href={getTagUrl(t.name)} label={`查看带有“${t.name.trim()}”标签的所有文章`}>
-                {t.name.trim()}
-            </ButtonTag>
-        ))}
-    </div>
+  <div class="flex gap-2 flex-wrap">
+    {tags.map((t) => (
+      <ButtonTag href={getTagUrl(t.name)} label={`查看带有“${t.name.trim()}”标签的所有文章`}>
+        {t.name.trim()}
+      </ButtonTag>
+    ))}
+  </div>
 </WidgetLayout>
