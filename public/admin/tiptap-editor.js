@@ -36,8 +36,61 @@ const SafeHeading = Node.create({
     return "#".repeat(level) + " " + helpers.renderChildren(node.content || []);
   },
 });
+const CODE_LANGUAGES = [
+  ["", "选择语言"], ["plaintext", "纯文本"], ["bash", "Bash"], ["c", "C"], ["cpp", "C++"],
+  ["csharp", "C#"], ["css", "CSS"], ["diff", "Diff"], ["docker", "Docker"], ["html", "HTML"],
+  ["java", "Java"], ["javascript", "JavaScript"], ["json", "JSON"], ["jsx", "JSX"],
+  ["markdown", "Markdown"], ["php", "PHP"], ["python", "Python"], ["sql", "SQL"],
+  ["typescript", "TypeScript"], ["tsx", "TSX"], ["xml", "XML"], ["yaml", "YAML"],
+];
 const FencedCodeBlock = CodeBlock.extend({
   addAttributes() { return { ...this.parent?.(), meta: { default: "" } }; },
+  addNodeView() {
+    return ({ node, view, getPos }) => {
+      const dom = document.createElement("pre");
+      dom.className = "tiptap-code-block";
+      const header = document.createElement("div");
+      header.className = "tiptap-code-block-header";
+      const select = document.createElement("select");
+      select.className = "tiptap-code-language";
+      select.setAttribute("aria-label", "选择代码语言");
+      select.title = "选择此代码块的编程语言";
+      for (const [value, label] of CODE_LANGUAGES) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        select.append(option);
+      }
+      select.value = node.attrs.language || "";
+      select.addEventListener("mousedown", event => event.stopPropagation());
+      select.addEventListener("change", () => {
+        const pos = getPos();
+        if (typeof pos !== "number") return;
+        const current = view.state.doc.nodeAt(pos);
+        if (!current || current.type.name !== "codeBlock") return;
+        view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, {
+          ...current.attrs,
+          language: select.value || null,
+        }));
+      });
+      header.append(select);
+      const code = document.createElement("code");
+      code.className = node.attrs.language ? "language-" + node.attrs.language : "";
+      dom.append(header, code);
+      return {
+        dom,
+        contentDOM: code,
+        update(updatedNode) {
+          if (updatedNode.type.name !== "codeBlock") return false;
+          select.value = updatedNode.attrs.language || "";
+          code.className = updatedNode.attrs.language ? "language-" + updatedNode.attrs.language : "";
+          return true;
+        },
+        stopEvent(event) { return header.contains(event.target); },
+        ignoreMutation(mutation) { return header.contains(mutation.target); },
+      };
+    };
+  },
   renderHTML({ node, HTMLAttributes }) {
     return ["pre", { ...HTMLAttributes, "data-code-meta": node.attrs.meta || "" }, ["code", { class: node.attrs.language ? "language-" + node.attrs.language : "" }, 0]];
   },
