@@ -360,7 +360,7 @@ async function getExpressiveRuntime() {
 
 async function renderExpressiveCode(token: any, fallback: (token: any) => string) {
   const info = String(token.info || "").trim();
-  const [rawLanguage = "text", ...metaParts] = info.split(/\\s+/);
+  const [rawLanguage = "text", ...metaParts] = info.split(/\s+/);
   const language = rawLanguage.toLowerCase();
   if (language === "ansi") return { html: fallback(token), css: "" };
 
@@ -375,8 +375,8 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
     const blockStyles = Array.from(rendered.styles?.values?.() || [])
       .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
       .filter(Boolean)
-      .join("\\n");
-    const css = [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\\n");
+      .join("\n");
+    const css = [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\n");
     const html = runtime.toHtml(rendered.renderedGroupAst);
     return { html, css };
   } catch (error) {
@@ -401,7 +401,7 @@ export async function renderDynamicMarkdown(source: string) {
   const tokens = md.parse(normalized, env);
 
   const fallbackFence = (token: any) => {
-    const rawLanguage = token.info.trim().split(/\\s+/)[0].toLowerCase();
+    const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase();
     const language = aliases[rawLanguage] || rawLanguage || "text";
     let highlighted: string;
     try {
@@ -426,7 +426,7 @@ export async function renderDynamicMarkdown(source: string) {
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
-    token.content = renderedCode.html + "\\n";
+    token.content = renderedCode.html + "\n";
     token.info = "";
     token.block = true;
   }
