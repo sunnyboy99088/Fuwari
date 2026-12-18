@@ -32,7 +32,7 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
 .wang-editor .w-e-text-container h1,.wang-editor .w-e-text-container h2,.wang-editor .w-e-text-container h3{font-weight:700}
 .wechat-editor-foot{display:flex;justify-content:space-between;gap:12px;padding:9px 13px;border-top:1px solid var(--line-color);background:var(--page-bg)}
 .wechat-editor-shell.source-mode .wang-toolbar,.wechat-editor-shell.source-mode .wang-editor{display:none}
-.wechat-editor-shell.visual-mode #postMarkdown,.wechat-editor-shell.visual-mode .md-toolbar{display:none}
+.wechat-editor-shell.visual-mode #postMarkdown{display:none}#postEditor:has(.wechat-editor-shell.visual-mode) .md-toolbar{display:none}
 .wechat-editor-shell.source-mode #postMarkdown{display:block;border-radius:0 0 11px 11px}
 #postMarkdown{margin-top:0}
 @media(max-width:680px){.wechat-editor-top{align-items:flex-start;flex-direction:column}.wang-editor .w-e-text-container [data-slate-editor]{padding:24px 18px!important}.wang-editor,.wang-editor .w-e-text-container{min-height:440px!important}.editor-mode-switch{width:100%}.mode-btn{flex:1}}
