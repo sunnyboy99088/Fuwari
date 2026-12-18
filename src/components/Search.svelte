@@ -63,8 +63,7 @@ onMount(() => {
   return () => clearTimeout(debounceTimer);
 });
 
-$: if (initialized) queueSearch(keywordDesktop, true);
-$: if (initialized) queueSearch(keywordMobile, false);
+$: if (initialized) queueSearch(keywordDesktop.trim() ? keywordDesktop : keywordMobile, !!keywordDesktop.trim());
 </script>
 
 <!-- search bar for desktop view -->
