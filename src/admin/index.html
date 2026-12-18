@@ -58,7 +58,7 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
 <div class="md-toolbar" role="toolbar" aria-label="Markdown 快捷插入">
 <button type="button" class="md-tool" data-md="h2">H2 标题</button><button type="button" class="md-tool" data-md="bold"><b>B</b> 粗体</button><button type="button" class="md-tool" data-md="italic"><i>I</i> 斜体</button><button type="button" class="md-tool" data-md="quote">引用</button><button type="button" class="md-tool" data-md="link">链接</button><button type="button" class="md-tool" data-md="table">表格</button><button type="button" class="md-tool" data-md="code">代码块</button><button type="button" class="md-tool" data-md="markLine" title="高亮光标所在代码行">高亮行</button><button type="button" class="md-tool" data-md="insLine" title="标记新增代码行">新增行</button><button type="button" class="md-tool" data-md="delLine" title="标记删除代码行">删除行</button><button type="button" class="md-tool" data-md="markWord" title="高亮选中的代码文字">高亮文字</button><button type="button" class="md-tool" data-md="codeMeta" title="设置代码块行号或文字标记">代码范围</button><button type="button" class="md-tool" data-md="inlinecode">行内代码</button><button type="button" class="md-tool" data-md="math">数学公式</button><button type="button" class="md-tool" data-md="admonition">提示框</button><button type="button" class="md-tool" data-md="video">视频</button><button type="button" class="md-tool" data-md="image">正文图片</button>
 </div>
-<div class="wechat-editor-shell" id="wechatEditorShell"><div class="wechat-editor-top"><div><strong>图文排版编辑器</strong><span>微信公众号式富文本编辑 · 自动保留 Fuwari 原生内容格式</span></div><div class="editor-mode-switch"><button type="button" class="mode-btn active" id="visualModeBtn">可视化编辑</button><button type="button" class="mode-btn" id="markdownModeBtn">Markdown 源码</button></div></div><div id="wangToolbar" class="wang-toolbar"></div><div id="wangEditor" class="wang-editor"></div><div class="wechat-editor-foot"><span id="visualEditorHint">支持常规图文排版；代码块、提示框、公式、视频等扩展内容请使用 Markdown 源码模式，确保原样保存。</span><span id="wordCount">0 字</span></div>
+<div class="wechat-editor-shell" id="wechatEditorShell"><div class="wechat-editor-top"><div><strong>图文排版编辑器</strong><span>微信公众号式富文本编辑 · 自动保留 Fuwari 原生内容格式</span></div><div class="editor-mode-switch"><button type="button" class="mode-btn active" id="visualModeBtn">可视化编辑</button><button type="button" class="mode-btn" id="markdownModeBtn">Markdown 源码</button></div></div><div id="wangToolbar" class="wang-toolbar"></div><div id="wangEditor" class="wang-editor"></div><div class="wechat-editor-foot"><span id="visualEditorHint">普通内容可视化编辑；代码块、提示框、公式、视频等以原格式内容块保留，保存时自动还原。</span><span id="wordCount">0 字</span></div>
 <textarea class="editor-area" id="postMarkdown" spellcheck="false" placeholder="# 从这里开始写作&#10;&#10;支持 Fuwari 原生 Markdown、Expressive Code、KaTeX、提示框和视频 iframe。"></textarea>
 <div class="md-help">代码增强：先把光标放在代码块目标行，使用“高亮行 / 新增行 / 删除行”；选中代码文字后点“高亮文字”。“代码范围”可设置行号范围。标记语法由 Expressive Code 渲染，保存后前台生效。例：```js {1,3-4}、ins={2}、del={5}、"hello"。</div></div>
 <input id="bodyImageFile" type="file" accept="image/*" hidden>
@@ -86,12 +86,22 @@ function renderList(target,items,type){const box=$(target);box.replaceChildren()
 async function addTax(type){const input=$(type==="category"?"newCategory":"newTag"),name=input.value.trim();if(!name){input.focus();return}try{await api("/api/admin/taxonomy",{method:"POST",body:JSON.stringify({type,name})});input.value="";await loadTaxonomy()}catch(e){alert(e.message)}}
 $("addCategory").onclick=()=>addTax("category");$("addTag").onclick=()=>addTax("tag");$("newCategory").onkeydown=e=>{if(e.key==="Enter")addTax("category")};$("newTag").onkeydown=e=>{if(e.key==="Enter")addTax("tag")};
 
-let wangEditorInstance=null,wangToolbarInstance=null,composerMode="markdown",composerReady=false,composerSync=false;
-const advancedMarkdownPattern=/(^|\r?\n)\s*\x60\x60\x60[\s\S]*?\x60\x60\x60|(^|\r?\n):::(note|tip|important|warning|caution)\b|\$\$[\s\S]*?\$\$|<iframe\b|\{\s*\d+(?:\s*,\s*\d+|\s*-\s*\d+)*\s*\}|\b(?:mark|ins|del)=\{/i;
+let wangEditorInstance=null,wangToolbarInstance=null,composerMode="markdown",composerReady=false,composerSync=false,protectedMarkdownBlocks=[];
+const advancedMarkdownPattern=/(^|\r?\n)\s*```[\s\S]*?```|(^|\r?\n):::(note|tip|important|warning|caution)\b|\$\$[\s\S]*?\$\$|<iframe\b|\{\s*\d+(?:\s*,\s*\d+|\s*-\s*\d+)*\s*\}|\b(?:mark|ins|del)=\{/i;
+function splitProtectedMarkdown(md){
+ const re=/(^|\r?\n)(?:```[\s\S]*?```|:::(?:note|tip|important|warning|caution)\b[\s\S]*?:::\s*(?=\r?\n|$)|\$\$[\s\S]*?\$\$|<iframe\b[^>]*>[\s\S]*?<\/iframe>)/gim;
+ const parts=[];let last=0,m;protectedMarkdownBlocks=[];
+ while((m=re.exec(md))!==null){const start=m.index+(m[1]?m[1].length:0);if(start>last)parts.push({type:"text",value:md.slice(last,start)});const value=m[0].slice(m[1].length);const index=protectedMarkdownBlocks.push(value)-1;parts.push({type:"protected",value:"FUWARI_KEEP_BLOCK_"+index});last=re.lastIndex;if(!m[0].length)re.lastIndex++}
+ if(last<md.length)parts.push({type:"text",value:md.slice(last));
+ return parts;
+}
+function restoreProtectedMarkdown(md){
+ return md.replace(/(?:\\)?\[?FUWARI_KEEP_BLOCK_(\d+)\]?/g,(token,n)=>protectedMarkdownBlocks[Number(n)]??token);
+}
 function setComposerMode(mode){
  composerMode=mode;const shell=$("wechatEditorShell");shell.classList.toggle("visual-mode",mode==="visual");shell.classList.toggle("source-mode",mode==="markdown");
  $("visualModeBtn").classList.toggle("active",mode==="visual");$("markdownModeBtn").classList.toggle("active",mode==="markdown");
- $("visualEditorHint").textContent=mode==="visual"?"可视化排版模式：保存时转换为 Markdown。复杂扩展语法请切回源码模式。":"源码模式完整保留 Fuwari Markdown、代码块、行内代码、提示框、公式、视频及 Expressive Code 标记。";
+ $("visualEditorHint").textContent=mode==="visual"?"可视化排版模式：特殊内容以原格式内容块保留，保存时自动还原。请勿删除带有“原格式内容块”字样的占位内容。":"源码模式完整保留 Fuwari Markdown、代码块、行内代码、提示框、公式、视频及 Expressive Code 标记。";
 }
 function initWangEditor(){
  if(composerReady)return true;
@@ -105,16 +115,21 @@ function initWangEditor(){
 }
 function loadVisualFromMarkdown(){
  const md=$("postMarkdown").value||"";
- if(advancedMarkdownPattern.test(md)){alert("这篇文章包含代码块、提示框、公式、视频或 Expressive Code 扩展标记。为避免格式丢失，请继续使用 Markdown 源码模式。");return false}
  if(!initWangEditor()){alert("可视化编辑器组件暂时无法加载，请检查网络后使用 Markdown 源码模式。");return false}
- try{const html=window.marked.parse(md,{breaks:false,gfm:true});composerSync=true;wangEditorInstance.setHtml(html||"<p><br></p>");composerSync=false;setComposerMode("visual");return true}catch(e){composerSync=false;alert("无法转换为可视化内容，请使用 Markdown 源码模式。");return false}
+ try{
+  const parts=splitProtectedMarkdown(md);
+  const html=parts.map(part=>part.type==="protected"
+   ?'<p><span>【原格式内容块：'+part.value+'】</span></p>'
+   :window.marked.parse(part.value,{breaks:false,gfm:true})).join("");
+  composerSync=true;wangEditorInstance.setHtml(html||"<p><br></p>");composerSync=false;setComposerMode("visual");return true;
+ }catch(e){composerSync=false;alert("无法转换为可视化内容，请使用 Markdown 源码模式。");return false}
 }
 function syncVisualToMarkdown(){
  if(composerMode!=="visual"||!wangEditorInstance)return;
  const converter=new window.TurndownService({headingStyle:"atx",codeBlockStyle:"fenced",bulletListMarker:"-",emDelimiter:"*"});
  converter.addRule("underline",{filter:["u"],replacement:content=>"_"+content+"_"}); 
- const md=converter.turndown(wangEditorInstance.getHtml()).trim();
- $("postMarkdown").value=md;
+ const converted=converter.turndown(wangEditorInstance.getHtml()).trim();
+ $("postMarkdown").value=restoreProtectedMarkdown(converted);
 }
 $("visualModeBtn").addEventListener("click",()=>{if(composerMode==="visual")return;loadVisualFromMarkdown()});
 $("markdownModeBtn").addEventListener("click",()=>{if(composerMode==="visual")syncVisualToMarkdown();setComposerMode("markdown")});
@@ -123,7 +138,7 @@ let editingPostId=null;
 async function loadPosts(){try{const d=await api("/api/admin/posts");renderPosts(d.posts||[])}catch(e){$("postsList").innerHTML='<div class="empty">文章加载失败：'+escapeHtml(e.message)+'</div>'}}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderPosts(posts){$("statPosts").textContent=posts.length;$("statPublished").textContent=posts.filter(p=>p.status==="published").length;$("statDrafts").textContent=posts.filter(p=>p.status!=="published").length;const box=$("postsList");box.replaceChildren();if(!posts.length){const el=document.createElement("div");el.className="empty";el.textContent="暂无文章，点击“新建文章”开始创作";box.append(el);return}posts.forEach(p=>{const row=document.createElement("div");row.className="post-row";const main=document.createElement("div");main.className="post-main";const title=document.createElement("div");title.className="post-title";title.textContent=p.title;const meta=document.createElement("div");meta.className="post-meta";meta.textContent=(p.category||"未分类")+" · "+(p.status==="published"?"已发布":"草稿")+" · "+p.slug;main.append(title,meta);const actions=document.createElement("div");actions.className="post-actions";const edit=document.createElement("button");edit.className="btn-soft";edit.textContent="编辑";edit.onclick=()=>editPost(p.id);const del=document.createElement("button");del.className="btn-danger";del.textContent="删除";del.onclick=()=>deletePost(p.id,p.title);actions.append(edit,del);row.append(main,actions);box.append(row)})}
-function resetEditor(){editingPostId=null;setComposerMode("markdown");if(wangEditorInstance){composerSync=true;wangEditorInstance.setHtml("<p><br></p>");composerSync=false;}$("editorTitle").textContent="新建文章";["postTitle","postSlug","postDescription","postCategory","postTags","postCover","postMarkdown"].forEach(id=>$(id).value="");$("postStatus").value="draft";$("postPublished").value=new Date().toISOString().slice(0,10);$("saveHint").textContent="";$("editorError").textContent="";$("postEditor").classList.remove("hidden");$("postTitle").focus();loadVisualFromMarkdown()}
+function resetEditor(){editingPostId=null;setComposerMode("markdown");protectedMarkdownBlocks=[];if(wangEditorInstance){composerSync=true;wangEditorInstance.setHtml("<p><br></p>");composerSync=false;}$("editorTitle").textContent="新建文章";["postTitle","postSlug","postDescription","postCategory","postTags","postCover","postMarkdown"].forEach(id=>$(id).value="");$("postStatus").value="draft";$("postPublished").value=new Date().toISOString().slice(0,10);$("saveHint").textContent="";$("editorError").textContent="";$("postEditor").classList.remove("hidden");$("postTitle").focus();loadVisualFromMarkdown()}
 $("newPostBtn").onclick=resetEditor;$("closeEditor").onclick=()=>$("postEditor").classList.add("hidden");
 $("postTitle").addEventListener("input",()=>{if(!editingPostId&&!$("postSlug").dataset.touched)$("postSlug").value=$("postTitle").value.trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,"-").replace(/^-|-$/g,"")});
 $("postSlug").addEventListener("input",()=>{$("postSlug").dataset.touched="1"});
