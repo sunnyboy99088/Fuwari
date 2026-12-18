@@ -1,5 +1,4 @@
 ---
-import path from "node:path";
 import License from "@components/misc/License.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import I18nKey from "@i18n/i18nKey";
@@ -122,7 +121,7 @@ const jsonLd = {
         <PostMetadata class="mb-5" published={published} updated={post.data.updated} tags={tags} category={post.data.category}></PostMetadata>
         {!post.data.image && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
       </div>
-      {post.data.image && <ImageWrapper id="post-cover" src={post.data.image} basePath={path.join("content/posts/", "")} class="mb-8 rounded-xl banner-container onload-animation"/>}
+      {post.data.image && <ImageWrapper id="post-cover" src={post.data.image} basePath="content/posts/" class="mb-8 rounded-xl banner-container onload-animation"/>}
       <Markdown class="mb-6 markdown-content onload-animation">
         <Fragment set:html={html} />
       </Markdown>
