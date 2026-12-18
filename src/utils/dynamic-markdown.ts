@@ -381,7 +381,7 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
     return { html, css };
   } catch (error) {
     console.error("Expressive Code render failed; using Shiki fallback:", error);
-    return fallback(token);
+    return { html: fallback(token), css: "" };
   }
 }
 
