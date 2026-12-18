@@ -1,18 +1,10 @@
 import { defineEcConfig } from "astro-expressive-code";
-import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
-import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
-import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
-import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.ts";
+import { createExpressiveCodePlugins } from "./src/plugins/expressive-code/native-plugins.ts";
 
 export default defineEcConfig({
   themes: ["github-dark"],
   shiki: {},
-  plugins: [
-    pluginCollapsibleSections(),
-    pluginLineNumbers(),
-    pluginLanguageBadge(),
-    pluginCustomCopyButton(),
-  ],
+  plugins: createExpressiveCodePlugins(),
   defaultProps: {
     wrap: true,
     overridesByLang: {
