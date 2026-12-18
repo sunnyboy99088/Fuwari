@@ -11,6 +11,7 @@ import ImageWrapper from "../../components/misc/ImageWrapper.astro";
 import PostMetadata from "../../components/PostMeta.astro";
 import { profileConfig, siteConfig } from "../../config";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
+import { renderDynamicMarkdown } from "../../utils/dynamic-markdown";
 
 export const prerender = false;
 
@@ -62,8 +63,8 @@ try {
 
 const published = new Date(entry.published_at.replace(" ", "T") + (entry.published_at.includes("Z") ? "" : "Z"));
 const updated = new Date(entry.updated_at.replace(" ", "T") + (entry.updated_at.includes("Z") ? "" : "Z"));
-const html = entry.content_markdown || "";
-const headings: any[] = [];
+const { code: html, metadata } = await renderDynamicMarkdown(entry.content_markdown || "");
+const headings = metadata.headings || [];
 const words = (entry.content_markdown || "").replace(/\`{1,3}[^\`]*\`{1,3}/g, "").trim().split(/\s+/).filter(Boolean).length;
 const minutes = Math.max(1, Math.round(words / 200));
 
