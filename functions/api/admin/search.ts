@@ -9,7 +9,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!term) return json({ posts: [], total: 0, page, pages: 1 });
   const escaped = term.replace(/[\\%_]/g, "\\$&");
   const pattern = "%" + escaped + "%";
-  const where = "(title LIKE ? ESCAPE '\\\\' OR description LIKE ? ESCAPE '\\\\' OR content_markdown LIKE ? ESCAPE '\\\\' OR category LIKE ? ESCAPE '\\\\' OR tags_json LIKE ? ESCAPE '\\\\' OR slug LIKE ? ESCAPE '\\\\')";
+  const where = "(title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR content_markdown LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\' OR tags_json LIKE ? ESCAPE '\\' OR slug LIKE ? ESCAPE '\\')";
   const values = [pattern, pattern, pattern, pattern, pattern, pattern];
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM posts WHERE " + where).bind(...values).first<{ total: number }>();
   const total = Number(count?.total || 0);
