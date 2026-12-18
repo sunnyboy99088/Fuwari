@@ -327,29 +327,14 @@ async function getExpressiveRuntime(requestedTheme?: string | Record<string, any
   let runtimePromise = expressiveRuntimeCache.get(cacheKey);
   if (!runtimePromise) {
     runtimePromise = (async () => {
-      const [core, hast, frames, shikiPlugin, textMarkers, collapsible, lineNumbers, languageBadge, customCopy] =
-        await Promise.all([
-          import("@expressive-code/core"),
-          import("@expressive-code/core/hast"),
-          import("@expressive-code/plugin-frames"),
-          import("@expressive-code/plugin-shiki"),
-          import("@expressive-code/plugin-text-markers"),
-          import("@expressive-code/plugin-collapsible-sections"),
-          import("@expressive-code/plugin-line-numbers"),
-          import("../plugins/expressive-code/language-badge"),
-          import("../plugins/expressive-code/custom-copy-button"),
-        ]);
+      const [core, hast, nativePlugins] = await Promise.all([
+        import("@expressive-code/core"),
+        import("@expressive-code/core/hast"),
+        import("../plugins/expressive-code/native-plugins"),
+      ]);
       const engine = new core.ExpressiveCodeEngine({
         themes: selectedThemes,
-        plugins: [
-          frames.pluginFrames({ showCopyToClipboardButton: false }),
-          shikiPlugin.pluginShiki({ engine: "javascript" }),
-          textMarkers.pluginTextMarkers(),
-          collapsible.pluginCollapsibleSections(),
-          lineNumbers.pluginLineNumbers(),
-          languageBadge.pluginLanguageBadge(),
-          customCopy.pluginCustomCopyButton(),
-        ],
+        plugins: nativePlugins.createExpressiveCodePlugins(),
         defaultProps: { wrap: true, overridesByLang: { shellsession: { showLineNumbers: false } } },
         minSyntaxHighlightingColorContrast: 5.5,
         defaultLocale: "zh-CN",
