@@ -232,7 +232,7 @@ body{background:var(--page-bg)}
 <div class="field"><label for="postTitle">文章标题</label><input class="editor-input" id="postTitle" maxlength="200" placeholder="输入文章标题"></div>
 <div class="field"><label for="postSlug">文章别名（URL）</label><input class="editor-input" id="postSlug" maxlength="100" placeholder="my-first-post"></div>
 <div class="field full"><label for="postDescription">文章摘要</label><input class="editor-input" id="postDescription" maxlength="1000" placeholder="简短介绍文章内容"></div>
-<div class="field"><label for="postCategory">分类</label><div class="category-input-wrap"><input class="editor-input" id="postCategory" placeholder="输入分类名称，或选择已有分类" autocomplete="off"><button type="button" class="category-picker-toggle" id="categoryPickerToggle" aria-label="选择已有分类" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button><div class="category-suggestions hidden" id="categorySuggestions"></div></div><div class="taxonomy-hint" id="categoryHint">可从已有分类中选择，也支持输入新名称。</div></div>
+<div class="field"><label for="postCategory">分类</label><div class="category-input-wrap"><input class="editor-input" id="postCategory" placeholder="点击展开已有分类，输入文字快速搜索" autocomplete="off"><button type="button" class="category-picker-toggle" id="categoryPickerToggle" aria-label="选择已有分类" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button><div class="category-suggestions hidden" id="categorySuggestions" role="listbox" aria-label="已有分类（单选）"></div></div><div class="taxonomy-hint" id="categoryHint">输入文字可筛选已有分类；选择后自动填入，也可以直接输入新分类。</div></div>
 <div class="field"><label for="postTags">标签</label><div class="tag-input-wrap"><input class="editor-input" id="postTags" placeholder="点击展开已有标签，输入文字快速搜索；多个标签用逗号分隔" autocomplete="off"><div class="tag-suggestions hidden" id="tagSuggestions" role="group" aria-label="已有标签（可多选）"></div></div><div class="taxonomy-hint" id="tagHint">输入文字可筛选已有标签；也可以直接输入新标签，多个标签用逗号分隔。</div></div>
 <div class="field full"><label for="postCover">封面图片</label><div class="cover-line"><input class="editor-input" id="postCover" placeholder="/media/uploads/... 或图片 URL"><input id="coverFile" type="file" accept="image/*" hidden><button class="btn-soft" id="uploadCover">上传图片</button></div><div class="muted" id="uploadHint">图片将自动压缩后保存到 R2。</div></div>
 <div class="field full"><label>文章正文</label>
@@ -382,6 +382,28 @@ $("tipClearColors").addEventListener("pointerdown",rememberColorSelection);
 $("tipClearColors").addEventListener("click",()=>{if(!tiptapInstance)return;const ed=tiptapInstance.editor;const range=savedColorSelection;if(range&&range.to>range.from)ed.chain().setTextSelection(range).focus().unsetColor().unsetBackgroundColor().run();else ed.chain().focus().unsetColor().unsetBackgroundColor().run();savedColorSelection=null;});
 
 $("tipHeading").addEventListener("change",e=>{if(!tiptapInstance)return;const v=e.target.value;const chain=tiptapInstance.editor.chain().focus();if(v==="p")chain.setParagraph().run();else chain.setHeading({level:Number(v.slice(1))}).run()});
+// Categories use a searchable single-select picker; custom category names remain supported.
+function renderCategorySuggestions(){
+ const box=$("categorySuggestions"),input=$("postCategory"),query=input.value.trim(),current=input.value.trim();
+ const categories=window.articleCategorySuggestions||[];
+ const matches=categories.filter(name=>!query||name.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+ box.replaceChildren();
+ if(!matches.length){const empty=document.createElement("div");empty.className="category-suggestion-empty";empty.textContent=query?"没有匹配的已有分类；可直接使用“"+query+"”作为新分类。":"暂无已有分类，可直接输入新分类。";box.append(empty)}
+ else matches.forEach(name=>{
+  const option=document.createElement("button");option.type="button";option.className="category-suggestion-option";option.setAttribute("role","option");option.setAttribute("aria-selected",String(name===current));option.textContent=name;
+  option.addEventListener("click",()=>{input.value=name;closeCategorySuggestions();input.focus()});
+  box.append(option);
+ });
+ box.classList.remove("hidden");$("categoryPickerToggle").setAttribute("aria-expanded","true");
+}
+function closeCategorySuggestions(){$("categorySuggestions").classList.add("hidden");$("categoryPickerToggle").setAttribute("aria-expanded","false")}
+$("postCategory").addEventListener("focus",()=>{refreshArticleTaxonomy();renderCategorySuggestions()});
+$("postCategory").addEventListener("click",()=>{if($("categorySuggestions").classList.contains("hidden"))renderCategorySuggestions()});
+$("postCategory").addEventListener("input",()=>{if(!$("categorySuggestions").classList.contains("hidden"))renderCategorySuggestions()});
+$("postCategory").addEventListener("keydown",event=>{if(event.key==="Escape")closeCategorySuggestions()});
+$("categoryPickerToggle").addEventListener("click",()=>{if($("categorySuggestions").classList.contains("hidden")){$("postCategory").focus();refreshArticleTaxonomy();renderCategorySuggestions()}else closeCategorySuggestions()});
+document.addEventListener("pointerdown",event=>{if(!$("categorySuggestions").contains(event.target)&&event.target!==$("postCategory")&&!$("categoryPickerToggle").contains(event.target))closeCategorySuggestions()});
+
 // Tags are read from every article's tags_json (exposed as tags by the admin API) and can be multi-selected.
 function currentPostTags(){return uniqueTaxonomy($("postTags").value.split(/[,，]/))}
 function currentTagQuery(){const parts=$("postTags").value.split(/[,，]/);return (parts[parts.length-1]||"").trim()}
