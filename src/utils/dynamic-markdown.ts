@@ -199,14 +199,26 @@ async function getRuntime() {
       return true;
     });
 
-    // Fallback for fenced code blocks nested inside admonitions.
+    // Fenced code blocks nested inside admonitions use Shiki synchronously.
+    // Keep their language aliases and syntax highlighting consistent with top-level fences.
     md.renderer.rules.fence = (tokens: any[], index: number) => {
       const token = tokens[index];
-      const lang = token.info.trim().split(/\s+/)[0] || "text";
+      const rawLanguage = token.info.trim().split(/\\s+/)[0].toLowerCase() || "text";
+      const language = aliases[rawLanguage] || rawLanguage;
+      let highlighted: string;
+      try {
+        highlighted = highlighter.codeToHtml(token.content, {
+          lang: supportedLanguages.includes(language) ? language : "text",
+          theme: "github-dark",
+        });
+      } catch {
+        highlighted = highlighter.codeToHtml(token.content, { lang: "text", theme: "github-dark" });
+      }
+      const safeLanguage = md.utils.escapeHtml(rawLanguage);
       return '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
-        md.utils.escapeHtml(lang) + '">' + md.utils.escapeHtml(lang) +
-        '</span></div><pre><code class="language-' + md.utils.escapeHtml(lang) + '">' +
-        md.utils.escapeHtml(token.content) + "</code></pre></figure></div>\n";
+        safeLanguage + '">' + safeLanguage +
+        '</span><button type="button" class="copy-btn" aria-label="复制代码">⧉</button></div>' +
+        highlighted + "</figure></div>\\n";
     };
 
     md.renderer.rules.heading_open = (tokens: any[], index: number, options: any, env: any, self: any) => {
