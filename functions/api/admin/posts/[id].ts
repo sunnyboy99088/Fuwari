@@ -22,7 +22,7 @@ function parsePost(b: Body | null) {
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, params }) => {
   if (!await requireAdmin(request, env)) return fail("请先登录", 401);
-  const post = await env.DB.prepare("SELECT id,slug,title,description,content_markdown,cover_image,category,tags_json,status,published_at,created_at,updated_at FROM posts WHERE id=?").bind(params.id).first<Record<string, unknown>>();
+  const post = await env.DB.prepare("SELECT id,slug,title,description,content_markdown,cover_image,category,tags_json,status,published_at,created_at,updated_at,is_pinned,is_featured FROM posts WHERE id=?").bind(params.id).first<Record<string, unknown>>();
   if (!post) return fail("文章不存在", 404);
   let tags: string[] = [];
   try { tags = JSON.parse(String(post.tags_json || "[]")); } catch {}
@@ -46,6 +46,22 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env, params })
     console.error("CMS update post failed", error);
     return fail("文章更新失败", 500);
   }
+};
+
+
+export const onRequestPatch: PagesFunction<Env> = async ({ request, env, params }) => {
+  if (!originOK(request)) return fail("请求来源无效", 403);
+  if (!await requireAdmin(request, env)) return fail("请先登录", 401);
+  const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  if (!body || (typeof body.is_pinned !== "boolean" && typeof body.is_featured !== "boolean")) return fail("标记参数无效");
+  const current = await env.DB.prepare("SELECT id FROM posts WHERE id=?").bind(params.id).first();
+  if (!current) return fail("文章不存在", 404);
+  const updates: string[] = [];
+  const values: number[] = [];
+  if (typeof body.is_pinned === "boolean") { updates.push("is_pinned=?"); values.push(body.is_pinned ? 1 : 0); }
+  if (typeof body.is_featured === "boolean") { updates.push("is_featured=?"); values.push(body.is_featured ? 1 : 0); }
+  await env.DB.prepare("UPDATE posts SET " + updates.join(",") + ",updated_at=datetime('now') WHERE id=?").bind(...values, params.id).run();
+  return json({ ok: true });
 };
 
 export const onRequestDelete: PagesFunction<Env> = async ({ request, env, params }) => {
