@@ -27,7 +27,7 @@ const FencedCodeBlock = CodeBlock.extend({
     },
   },
   parseMarkdown(token) {
-    return { type: this.name, attrs: { language: token.lang || null, meta: token.meta || "" }, content: token.text ? [{ type: "text", text: token.text }] : [] };
+    return { type: "codeBlock", attrs: { language: token.lang || null, meta: token.meta || "" }, content: token.text ? [{ type: "text", text: token.text }] : [] };
   },
   renderMarkdown(node) {
     const lang = node.attrs.language || "";
@@ -62,7 +62,7 @@ const Admonition = Node.create({
       return { type: "fuwariAdmonition", raw: m[0], kind: m[1].toLowerCase(), title: (m[2] || "").trim(), text: m[3] };
     },
   },
-  parseMarkdown(token) { const text = String(token.text || ""); return { type: this.name, attrs: { kind: token.kind || "note", title: token.title || "" }, content: [{ type: "paragraph", content: text ? [{ type: "text", text }] : [] }] }; },
+  parseMarkdown(token) { const text = String(token.text || ""); return { type: "fuwariAdmonition", attrs: { kind: token.kind || "note", title: token.title || "" }, content: [{ type: "paragraph", content: text ? [{ type: "text", text }] : [] }] }; },
   renderMarkdown(node, helpers) { const body = helpers.renderChildren(node.content || []); return ":::" + node.attrs.kind + (node.attrs.title ? " " + node.attrs.title : "") + "\n" + body + "\n:::"; },
 });
 const MathBlock = Node.create({
@@ -71,7 +71,7 @@ const MathBlock = Node.create({
   parseHTML() { return [{ tag: "div[data-math-block]", getAttrs: el => ({ latex: el.getAttribute("data-latex") || el.textContent || "" }) }]; },
   renderHTML({ node }) { return ["div", { "data-math-block": "", "data-latex": node.attrs.latex, class: "math-block" }, node.attrs.latex]; },
   markdownTokenizer: { name: "mathBlock", level: "block", start: src => src.indexOf("$$"), tokenize(src) { const m = src.match(/^\$\$\s*\n([\s\S]*?)\n\$\$(?:\n|$)/); return m ? { type: "mathBlock", raw: m[0], latex: m[1] } : undefined; } },
-  parseMarkdown(token) { return { type: this.name, attrs: { latex: token.latex } }; },
+  parseMarkdown(token) { return { type: "mathBlock", attrs: { latex: token.latex } }; },
   renderMarkdown(node) { return "$$\n" + node.attrs.latex + "\n$$"; },
 });
 const Video = Node.create({
@@ -80,7 +80,7 @@ const Video = Node.create({
   parseHTML() { return [{ tag: "iframe[src]", getAttrs: el => ({ src: el.getAttribute("src"), title: el.getAttribute("title") || "视频播放器", width: el.getAttribute("width") || "960", height: el.getAttribute("height") || "540" }) }]; },
   renderHTML({ node }) { return ["div", { class: "video-container", "data-video-src": node.attrs.src }, ["iframe", { src: node.attrs.src, title: node.attrs.title, width: node.attrs.width, height: node.attrs.height, loading: "lazy", allowfullscreen: "true", frameborder: "0" }]]; },
   markdownTokenizer: { name: "fuwariVideo", level: "block", start: src => { const i = src.toLowerCase().indexOf("<iframe"); return i; }, tokenize(src) { const m = src.match(/^<iframe\b([^>]*)>(?:[\s\S]*?<\/iframe>)?/i); if (!m) return undefined; const attr = name => { const hit = m[1].match(new RegExp(name + "=([^\\s>]+)", "i")); return hit ? hit[1].replace(/^["']|["']$/g, "") : ""; }; const frameSrc = attr("src"); return { type: "fuwariVideo", raw: m[0], src: frameSrc, title: attr("title") || "视频播放器", width: attr("width") || "960", height: attr("height") || "540" }; } },
-  parseMarkdown(token) { return { type: this.name, attrs: { src: token.src, title: token.title, width: token.width, height: token.height } }; },
+  parseMarkdown(token) { return { type: "fuwariVideo", attrs: { src: token.src, title: token.title, width: token.width, height: token.height } }; },
   renderMarkdown(node) { const a = node.attrs; return '<iframe src="' + a.src + '" title="' + safeText(a.title) + '" width="' + a.width + '" height="' + a.height + '" loading="lazy" allowfullscreen></iframe>'; },
 });
 const InlineMath = Node.create({
@@ -89,7 +89,7 @@ const InlineMath = Node.create({
   parseHTML() { return [{ tag: "span[data-inline-math]", getAttrs: el => ({ latex: el.getAttribute("data-latex") || el.textContent || "" }) }]; },
   renderHTML({ node }) { return ["span", { "data-inline-math": "", "data-latex": node.attrs.latex, class: "math-inline" }, node.attrs.latex]; },
   markdownTokenizer: { name: "inlineMath", level: "inline", start: src => src.indexOf("$"), tokenize(src) { const m = src.match(/^\$([^$\n]+)\$/); return m ? { type: "inlineMath", raw: m[0], latex: m[1] } : undefined; } },
-  parseMarkdown(token) { return { type: this.name, attrs: { latex: token.latex } }; },
+  parseMarkdown(token) { return { type: "inlineMath", attrs: { latex: token.latex } }; },
   renderMarkdown(node) { return "$" + node.attrs.latex + "$"; },
 });
 
