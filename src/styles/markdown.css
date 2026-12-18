@@ -69,6 +69,27 @@
         opacity: 1;
     }
 
+    .copy-btn .copy-btn-icon {
+        position: static;
+        transform: none;
+        width: auto;
+        height: auto;
+        display: inline;
+        font-size: .68rem;
+        line-height: 1;
+        fill: currentColor;
+    }
+    .copy-btn .copy-btn-success {
+        display: none;
+        font-size: .68rem;
+        line-height: 1;
+    }
+    .copy-btn.success .copy-btn-icon {
+        display: none;
+    }
+    .copy-btn.success .copy-btn-success {
+        display: inline;
+    }
     .copy-btn-icon {
         @apply absolute top-1/2 left-1/2 transition -translate-x-1/2 -translate-y-1/2 w-4 h-4 fill-white pointer-events-none;
     }
