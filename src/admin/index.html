@@ -92,7 +92,7 @@ function splitProtectedMarkdown(md){
  const re=/(^|\r?\n)(?:```[\s\S]*?```|:::(?:note|tip|important|warning|caution)\b[\s\S]*?:::\s*(?=\r?\n|$)|\$\$[\s\S]*?\$\$|<iframe\b[^>]*>[\s\S]*?<\/iframe>)/gim;
  const parts=[];let last=0,m;protectedMarkdownBlocks=[];
  while((m=re.exec(md))!==null){const start=m.index+(m[1]?m[1].length:0);if(start>last)parts.push({type:"text",value:md.slice(last,start)});const value=m[0].slice(m[1].length);const index=protectedMarkdownBlocks.push(value)-1;parts.push({type:"protected",value:"FUWARI_KEEP_BLOCK_"+index});last=re.lastIndex;if(!m[0].length)re.lastIndex++}
- if(last<md.length)parts.push({type:"text",value:md.slice(last));
+ if(last<md.length)parts.push({type:"text",value:md.slice(last)});
  return parts;
 }
 function restoreProtectedMarkdown(md){
