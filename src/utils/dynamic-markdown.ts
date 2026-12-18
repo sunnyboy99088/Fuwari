@@ -362,7 +362,7 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
   const info = String(token.info || "").trim();
   const [rawLanguage = "text", ...metaParts] = info.split(/\\s+/);
   const language = rawLanguage.toLowerCase();
-  if (language === "ansi") return fallback(token);
+  if (language === "ansi") return { html: fallback(token), css: "" };
 
   try {
     const runtime = await getExpressiveRuntime();
