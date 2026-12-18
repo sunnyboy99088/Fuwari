@@ -32,6 +32,15 @@ importers:
       '@expressive-code/plugin-line-numbers':
         specifier: ^0.41.4
         version: 0.41.4
+      '@expressive-code/plugin-frames':
+        specifier: ^0.41.4
+        version: 0.41.4
+      '@expressive-code/plugin-shiki':
+        specifier: ^0.41.4
+        version: 0.41.4
+      '@expressive-code/plugin-text-markers':
+        specifier: ^0.41.4
+        version: 0.41.4
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.2.8
         version: 5.2.8
