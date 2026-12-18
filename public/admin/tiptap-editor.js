@@ -59,10 +59,10 @@ const Admonition = Node.create({
     tokenize(src, tokens, lexer) {
       const m = src.match(/^:::(note|tip|important|warning|caution)(?:[ \t]+([^\n]+))?\n([\s\S]*?)\n:::(?:\n|$)/i);
       if (!m) return undefined;
-      return { type: "fuwariAdmonition", raw: m[0], kind: m[1].toLowerCase(), title: (m[2] || "").trim(), text: m[3], tokens: lexer.blockTokens(m[3]) };
+      return { type: "fuwariAdmonition", raw: m[0], kind: m[1].toLowerCase(), title: (m[2] || "").trim(), text: m[3] };
     },
   },
-  parseMarkdown(token, helpers) { return { type: this.name, attrs: { kind: token.kind, title: token.title }, content: helpers.parseChildren(Array.isArray(token.tokens) ? token.tokens : []) }; },
+  parseMarkdown(token) { const text = String(token.text || ""); return { type: this.name, attrs: { kind: token.kind || "note", title: token.title || "" }, content: [{ type: "paragraph", content: text ? [{ type: "text", text }] : [] }] }; },
   renderMarkdown(node, helpers) { const body = helpers.renderChildren(node.content || []); return ":::" + node.attrs.kind + (node.attrs.title ? " " + node.attrs.title : "") + "\n" + body + "\n:::"; },
 });
 const MathBlock = Node.create({
@@ -88,7 +88,7 @@ const InlineMath = Node.create({
   addAttributes() { return { latex: { default: "" } }; },
   parseHTML() { return [{ tag: "span[data-inline-math]", getAttrs: el => ({ latex: el.getAttribute("data-latex") || el.textContent || "" }) }]; },
   renderHTML({ node }) { return ["span", { "data-inline-math": "", "data-latex": node.attrs.latex, class: "math-inline" }, node.attrs.latex]; },
-  markdownTokenizer: { name: "inlineMath", level: "inline", start: src => { const i = src.indexOf("$"); return i < 0 ? undefined : i; }, tokenize(src) { const m = src.match(/^\$([^$\n]+)\$/); return m ? { type: "inlineMath", raw: m[0], latex: m[1] } : undefined; } },
+  markdownTokenizer: { name: "inlineMath", level: "inline", start: src => src.indexOf("$"), tokenize(src) { const m = src.match(/^\$([^$\n]+)\$/); return m ? { type: "inlineMath", raw: m[0], latex: m[1] } : undefined; } },
   parseMarkdown(token) { return { type: this.name, attrs: { latex: token.latex } }; },
   renderMarkdown(node) { return "$" + node.attrs.latex + "$"; },
 });
