@@ -121,6 +121,51 @@
 }
 
 
+/* Dynamic CMS posts use the same Expressive Code markup and theme as static Fuwari Markdown. */
+.custom-md .expressive-code .frame > .header {
+    min-height: 2.35rem;
+    display: flex;
+    align-items: center;
+    padding: .35rem .75rem;
+    color: rgba(255,255,255,.68);
+    background: var(--codeblock-topbar-bg);
+    font: 600 .72rem/1.4 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+.custom-md .expressive-code .frame > .header .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.custom-md .expressive-code .frame > pre {
+    background: var(--codeblock-bg) !important;
+}
+.custom-md .expressive-code .frame .copy-btn {
+    position: absolute;
+    top: .55rem;
+    right: .65rem;
+    z-index: 5;
+}
+.custom-md .expressive-code .frame .ln {
+    user-select: none;
+}
+.custom-md .expressive-code details > summary {
+    cursor: pointer;
+}
+.custom-md .expressive-code .code .line {
+    min-height: 1.5rem;
+}
+.custom-md .expressive-code pre code {
+    counter-reset: none;
+}
+.custom-md .expressive-code .frame.is-terminal > .header {
+    min-height: 2.35rem;
+}
+.custom-md .expressive-code .frame .copy-btn:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
 /* Worker-safe Markdown renderer: restore Fuwari's original dark code presentation. */
 .custom-md .expressive-code {
     margin: 1rem 0;
