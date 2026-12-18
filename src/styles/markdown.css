@@ -324,3 +324,71 @@
     text-align: center;
     font-size: .875rem;
 }
+
+
+/* Fuwari GitHub repository cards */
+.custom-md github-repo-card {
+    display: block;
+    margin: 1rem 0;
+    border-radius: var(--radius-large, 1rem);
+    background: var(--license-block-bg, var(--card-bg));
+    overflow: hidden;
+}
+.custom-md github-repo-card > a {
+    display: block;
+    padding: 1rem 1.25rem;
+    color: inherit;
+    text-decoration: none;
+}
+.custom-md github-repo-card > a:hover {
+    background: var(--btn-regular-bg-hover);
+}
+.custom-md .gc-titlebar,
+.custom-md .gc-titlebar .gc-owner {
+    display: flex;
+    align-items: center;
+}
+.custom-md .gc-titlebar {
+    gap: .45rem;
+    margin-bottom: .5rem;
+    color: var(--tw-prose-headings);
+    font-size: 1.1rem;
+}
+.custom-md .gc-owner {
+    gap: .45rem;
+    font-weight: 400;
+}
+.custom-md .gc-avatar {
+    display: inline-block;
+    width: 1.45rem;
+    height: 1.45rem;
+    flex: 0 0 1.45rem;
+    border-radius: 50%;
+    background: var(--primary);
+    background-position: center;
+    background-size: cover;
+}
+.custom-md .gc-repo {
+    font-weight: 700;
+}
+.custom-md .github-logo {
+    margin-left: auto;
+    color: var(--meta-label);
+    font-size: .8rem;
+}
+.custom-md .gc-description {
+    margin: .45rem 0 .7rem;
+    color: var(--tw-prose-body);
+    font-size: .92rem;
+    line-height: 1.55;
+}
+.custom-md .gc-infobar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    color: var(--meta-label);
+    font-size: .8rem;
+}
+.custom-md github-repo-card.fetch-error .gc-description {
+    color: var(--meta-label);
+}
