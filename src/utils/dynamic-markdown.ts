@@ -401,17 +401,32 @@ export async function renderDynamicMarkdown(source: string) {
   const env: { headings?: Heading[]; slugCounts?: Map<string, number>; katexFragments?: string[]; expressiveCss?: string[] } = {};
   const tokens = md.parse(normalized, env);
 
-  const fallbackFence = (token: any) => {
-    const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase();
+  // CMS Markdown is untrusted in size. Bound expensive highlighting work per request
+  // so large code-demo articles cannot exhaust the Cloudflare Worker CPU budget.
+  const MAX_EXPRESSIVE_BLOCKS = 24;
+  const MAX_EXPRESSIVE_CHARS = 24_000;
+  const MAX_HIGHLIGHT_BLOCKS = 64;
+  const MAX_HIGHLIGHT_CHARS = 72_000;
+  let expressiveBlocks = 0;
+  let expressiveChars = 0;
+  let highlightedBlocks = 0;
+  let highlightedChars = 0;
+
+  const fallbackFence = (token: any, highlight = true) => {
+    const rawLanguage = token.info.trim().split(/\\s+/)[0].toLowerCase();
     const language = aliases[rawLanguage] || rawLanguage || "text";
     let highlighted: string;
-    try {
-      highlighted = highlighter.codeToHtml(token.content, {
-        lang: supportedLanguages.includes(language) ? language : "text",
-        theme: "github-dark",
-      });
-    } catch {
-      highlighted = highlighter.codeToHtml(token.content, { lang: "text", theme: "github-dark" });
+    if (highlight) {
+      try {
+        highlighted = highlighter.codeToHtml(token.content, {
+          lang: supportedLanguages.includes(language) ? language : "text",
+          theme: "github-dark",
+        });
+      } catch {
+        highlighted = highlighter.codeToHtml(token.content, { lang: "text", theme: "github-dark" });
+      }
+    } else {
+      highlighted = "<pre><code>" + md.utils.escapeHtml(token.content) + "</code></pre>";
     }
     const safeLanguage = md.utils.escapeHtml(rawLanguage || "text");
     return '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
@@ -422,12 +437,27 @@ export async function renderDynamicMarkdown(source: string) {
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
     if (token.type !== "fence") continue;
-    const renderedCode = await renderExpressiveCode(token, fallbackFence);
-    if (renderedCode.css) (env.expressiveCss ||= []).push(renderedCode.css);
+    const codeLength = String(token.content || "").length;
+    let html: string;
+    if (expressiveBlocks < MAX_EXPRESSIVE_BLOCKS && expressiveChars + codeLength <= MAX_EXPRESSIVE_CHARS) {
+      const renderedCode = await renderExpressiveCode(token, (item: any) => fallbackFence(item, true));
+      html = renderedCode.html;
+      if (renderedCode.css) (env.expressiveCss ||= []).push(renderedCode.css);
+      expressiveBlocks++;
+      expressiveChars += codeLength;
+    } else {
+      const canHighlight = highlightedBlocks < MAX_HIGHLIGHT_BLOCKS &&
+        highlightedChars + codeLength <= MAX_HIGHLIGHT_CHARS;
+      html = fallbackFence(token, canHighlight);
+      if (canHighlight) {
+        highlightedBlocks++;
+        highlightedChars += codeLength;
+      }
+    }
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
-    token.content = renderedCode.html + "\n";
+    token.content = html + "\\n";
     token.info = "";
     token.block = true;
   }
