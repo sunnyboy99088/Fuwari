@@ -89,7 +89,7 @@ if(!isYoutube&&!isBili)return null;
 const w=Math.max(320,Math.min(1920,Number(width)||960));
 const h=Math.max(180,Math.min(1080,Number(height)||540));
 const safe=v=>String(v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
-return '<div class="video-container" style="max-width:'+w+'px;aspect-ratio:'+w+'/'+h+'"><iframe src="'+safe(u.href)+'" title="'+safe(title)+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
+return '<iframe width="'+w+'" height="'+h+'" src="'+safe(u.href)+'" title="'+safe(title)+'" frameborder="0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
 }catch{return null}
 }
 function openVideoDialog(){
