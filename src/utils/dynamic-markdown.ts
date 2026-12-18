@@ -364,15 +364,10 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
     info: [context.language, context.meta].filter(Boolean).join(" "),
   };
 
-  if (context.language === "ansi") {
-    const result = await runExpressiveCodeHooks("afterRender", {
-      ...context,
-      html: fallback(renderToken),
-      css: "",
-    });
-    return { html: result.html || "", css: result.css || "" };
-  }
-
+  // ANSI fences must pass through Expressive Code's Shiki plugin.
+  // It strips supported SGR escape sequences and converts their formatting
+  // into safe inline-style annotations. A plaintext fallback would discard
+  // the terminal colors and formatting entirely.
   try {
     const runtime = await getExpressiveRuntime("github-dark");
     const rendered = await runtime.engine.render({
