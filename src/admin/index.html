@@ -122,7 +122,7 @@ function loadVisualFromMarkdown(){
    ?'<p><span>【原格式内容块：'+part.value+'】</span></p>'
    :window.marked.parse(part.value,{breaks:false,gfm:true})).join("");
   composerSync=true;wangEditorInstance.setHtml(html||"<p><br></p>");composerSync=false;setComposerMode("visual");return true;
- }catch(e){composerSync=false;alert("无法转换为可视化内容，请使用 Markdown 源码模式。");return false}
+ }catch(e){composerSync=false;console.error("Fuwari visual conversion failed:",e);const detail=e&&e.message?e.message:String(e);$("editorError").textContent="可视化转换失败："+detail+"。原文未修改，请先使用 Markdown 源码模式。";alert("无法转换为可视化内容。原因："+detail+"\n原文未修改，请使用 Markdown 源码模式。");return false}
 }
 function syncVisualToMarkdown(){
  if(composerMode!=="visual"||!wangEditorInstance)return true;
