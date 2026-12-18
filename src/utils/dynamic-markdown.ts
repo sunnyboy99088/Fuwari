@@ -350,11 +350,16 @@ async function getExpressiveRuntime(requestedTheme?: string | Record<string, any
 
 async function renderExpressiveCode(token: any, fallback: (token: any) => string) {
   const info = String(token.info || "").trim();
-  const [rawLanguage = "text", ...metaParts] = info.split(/\s+/);
+  // Split only once: marker labels may contain spaces inside quotes, e.g.
+  // {"1. Explain this change":3-5}. Re-tokenizing on every whitespace
+  // corrupts metadata before it reaches Expressive Code's own parser.
+  const separator = info.search(/\s/);
+  const rawLanguage = separator < 0 ? info : info.slice(0, separator);
+  const meta = separator < 0 ? "" : info.slice(separator).trim();
   const initial = {
     code: String(token.content || ""),
     language: rawLanguage.toLowerCase() || "text",
-    meta: metaParts.join(" "),
+    meta,
     locale: "zh-CN",
   };
   const context = await runExpressiveCodeHooks("beforeRender", initial);
@@ -376,7 +381,20 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
       meta: context.meta,
       locale: context.locale,
     });
-    const blockStyles = Array.from(rendered.styles?.values?.() || [])
+    // Expressive Code returns per-block styles as an iterable string array.
+    // Accept arrays, Sets and Maps explicitly so plugin styles are never silently
+    // dropped when the runtime's collection implementation differs.
+    const rawStyles = rendered.styles;
+    const styleItems = rawStyles
+      ? Array.isArray(rawStyles)
+        ? rawStyles
+        : typeof rawStyles[Symbol.iterator] === "function"
+          ? Array.from(rawStyles as Iterable<any>)
+          : typeof rawStyles.values === "function"
+            ? Array.from(rawStyles.values())
+            : []
+      : [];
+    const blockStyles = styleItems
       .map((style: any) => typeof style === "string" ? style : style?.cssText || style?.css || "")
       .filter(Boolean).join("\n");
     const result = await runExpressiveCodeHooks("afterRender", {
