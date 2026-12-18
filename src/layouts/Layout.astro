@@ -26,7 +26,7 @@ interface Props {
 	description?: string;
 	lang?: string;
 	setOGTypeArticle?: boolean;
-\togImage?: string;
+	ogImage?: string;
 }
 
 let { title, banner, description, lang, setOGTypeArticle, ogImage } = Astro.props;
@@ -89,8 +89,8 @@ const bannerOffset =
 		<meta property="og:url" content={Astro.url}>
 		<meta property="og:title" content={pageTitle}>
 		<meta property="og:description" content={description || pageTitle}>
-\t\t<link rel="canonical" href={new URL(Astro.url.pathname, Astro.site ?? "https://fuwari-9j9.pages.dev/").href}>
-\t\t{ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site ?? "https://fuwari-9j9.pages.dev/").href}>}
+		<link rel="canonical" href={new URL(Astro.url.pathname, Astro.site ?? "https://fuwari-9j9.pages.dev/").href}>
+		{ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site ?? "https://fuwari-9j9.pages.dev/").href}>}
 		{setOGTypeArticle ? (
         <meta property="og:type" content="article" />
         ) : (
@@ -101,7 +101,7 @@ const bannerOffset =
 		<meta property="twitter:url" content={Astro.url}>
 		<meta name="twitter:title" content={pageTitle}>
 		<meta name="twitter:description" content={description || pageTitle}>
-\t\t{ogImage && <meta name="twitter:image" content={new URL(ogImage, Astro.site ?? "https://fuwari-9j9.pages.dev/").href}>}
+		{ogImage && <meta name="twitter:image" content={new URL(ogImage, Astro.site ?? "https://fuwari-9j9.pages.dev/").href}>}
 
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
