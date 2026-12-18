@@ -22,6 +22,8 @@ interface Props {
 	image: string;
 	description: string;
 	draft: boolean;
+	isPinned?: boolean;
+	isFeatured?: boolean;
 	style: string;
 }
 const {
@@ -37,6 +39,8 @@ const {
 	category,
 	image,
 	description,
+	isPinned = false,
+	isFeatured = false,
 	style,
 } = Astro.props;
 const className = Astro.props.class;
@@ -58,6 +62,7 @@ const remarkPluginFrontmatter = rendered?.remarkPluginFrontmatter ?? { excerpt, 
         before:absolute before:top-[35px] before:left-[18px] before:hidden md:before:block
         ">
             {title}
+            {(isPinned || isFeatured) && <span class="ml-2 inline-flex translate-y-[-3px] flex-wrap gap-1 align-middle text-xs font-semibold">{isPinned && <span class="rounded-md bg-[var(--primary)]/10 px-2 py-1 text-[var(--primary)]">📌 置顶</span>}{isFeatured && <span class="rounded-md bg-amber-500/10 px-2 py-1 text-amber-600">★ 精选</span>}</span>}
             <Icon class="inline text-[2rem] text-[var(--primary)] md:hidden translate-y-0.5 absolute" name="material-symbols:chevron-right-rounded" ></Icon>
             <Icon class="text-[var(--primary)] text-[2rem] transition hidden md:inline absolute translate-y-0.5 opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0" name="material-symbols:chevron-right-rounded"></Icon>
         </a>
