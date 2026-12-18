@@ -200,7 +200,6 @@
     overflow: auto;
     border: 0;
     border-radius: 0;
-    background: transparent !important;
     font: .875rem/1.5rem 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
     tab-size: 2;
 }
