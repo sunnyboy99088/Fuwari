@@ -91,12 +91,12 @@ const advancedMarkdownPattern=/(^|\r?\n)\s*```[\s\S]*?```|(^|\r?\n):::(note|tip|
 function splitProtectedMarkdown(md){
  const re=/(^|\r?\n)(?:```[\s\S]*?```|:::(?:note|tip|important|warning|caution)\b[\s\S]*?:::\s*(?=\r?\n|$)|\$\$[\s\S]*?\$\$|<iframe\b[^>]*>[\s\S]*?<\/iframe>)/gim;
  const parts=[];let last=0,m;protectedMarkdownBlocks=[];
- while((m=re.exec(md))!==null){const start=m.index+(m[1]?m[1].length:0);if(start>last)parts.push({type:"text",value:md.slice(last,start)});const value=m[0].slice(m[1].length);const index=protectedMarkdownBlocks.push(value)-1;parts.push({type:"protected",value:"FUWARI_KEEP_BLOCK_"+index});last=re.lastIndex;if(!m[0].length)re.lastIndex++}
+ while((m=re.exec(md))!==null){const start=m.index+(m[1]?m[1].length:0);if(start>last)parts.push({type:"text",value:md.slice(last,start)});const value=m[0].slice(m[1].length);const index=protectedMarkdownBlocks.push(value)-1;parts.push({type:"protected",value:"FUWARIKEEPBLOCK"+index+"END"});last=re.lastIndex;if(!m[0].length)re.lastIndex++}
  if(last<md.length)parts.push({type:"text",value:md.slice(last)});
  return parts;
 }
 function restoreProtectedMarkdown(md){
- return md.replace(/(?:\\)?\[?FUWARI_KEEP_BLOCK_(\d+)\]?/g,(token,n)=>protectedMarkdownBlocks[Number(n)]??token);
+ return md.replace(/FUWARI(?:\\?_)?KEEP(?:\\?_)?BLOCK(?:\\?_)?(\d+)(?:END)?/g,(token,n)=>protectedMarkdownBlocks[Number(n)]??token);
 }
 function setComposerMode(mode){
  composerMode=mode;const shell=$("wechatEditorShell");shell.classList.toggle("visual-mode",mode==="visual");shell.classList.toggle("source-mode",mode==="markdown");
@@ -125,14 +125,23 @@ function loadVisualFromMarkdown(){
  }catch(e){composerSync=false;alert("无法转换为可视化内容，请使用 Markdown 源码模式。");return false}
 }
 function syncVisualToMarkdown(){
- if(composerMode!=="visual"||!wangEditorInstance)return;
+ if(composerMode!=="visual"||!wangEditorInstance)return true;
  const converter=new window.TurndownService({headingStyle:"atx",codeBlockStyle:"fenced",bulletListMarker:"-",emDelimiter:"*"});
  converter.addRule("underline",{filter:["u"],replacement:content=>"_"+content+"_"}); 
  const converted=converter.turndown(wangEditorInstance.getHtml()).trim();
+ for(let i=0;i<protectedMarkdownBlocks.length;i++){
+  const markerPattern=new RegExp("FUWARI(?:\\\\?_)?KEEP(?:\\\\?_)?BLOCK(?:\\\\?_)?"+i+"(?:END)?","g");
+  const matches=converted.match(markerPattern)||[];
+  if(matches.length!==1){
+   $("editorError").textContent="检测到第 "+(i+1)+" 个原格式内容块"+(matches.length?"重复":"被删除")+"，为避免代码、公式或视频丢失，暂不能切换或保存。请撤销编辑操作后重试。";
+   return false;
+  }
+ }
  $("postMarkdown").value=restoreProtectedMarkdown(converted);
+ return true;
 }
 $("visualModeBtn").addEventListener("click",()=>{if(composerMode==="visual")return;loadVisualFromMarkdown()});
-$("markdownModeBtn").addEventListener("click",()=>{if(composerMode==="visual")syncVisualToMarkdown();setComposerMode("markdown")});
+$("markdownModeBtn").addEventListener("click",()=>{if(composerMode==="visual"&&!syncVisualToMarkdown())return;setComposerMode("markdown")});
 
 let editingPostId=null;
 async function loadPosts(){try{const d=await api("/api/admin/posts");renderPosts(d.posts||[])}catch(e){$("postsList").innerHTML='<div class="empty">文章加载失败：'+escapeHtml(e.message)+'</div>'}}
@@ -144,7 +153,7 @@ $("postTitle").addEventListener("input",()=>{if(!editingPostId&&!$("postSlug").d
 $("postSlug").addEventListener("input",()=>{$("postSlug").dataset.touched="1"});
 async function editPost(id){try{const d=await api("/api/admin/posts/"+encodeURIComponent(id));const p=d.post;editingPostId=id;$("editorTitle").textContent="编辑文章";$("postTitle").value=p.title||"";$("postSlug").value=p.slug||"";$("postSlug").dataset.touched="1";$("postDescription").value=p.description||"";$("postCategory").value=p.category||"";$("postTags").value=(p.tags||[]).join(", ");$("postCover").value=p.cover_image||"";$("postMarkdown").value=p.content_markdown||"";loadVisualFromMarkdown();$("postStatus").value=p.status||"draft";$("postPublished").value=(p.published_at||"").slice(0,10)||new Date().toISOString().slice(0,10);$("editorError").textContent="";$("saveHint").textContent="";$("postEditor").classList.remove("hidden");$("postEditor").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){alert(e.message)}}
 async function deletePost(id,title){if(!confirm("确定删除文章“"+title+"”？删除后网站将立即不再显示这篇文章。"))return;try{await api("/api/admin/posts/"+encodeURIComponent(id),{method:"DELETE",body:"{}"});await loadPosts()}catch(e){alert(e.message)}}
-$("savePost").onclick=async()=>{syncVisualToMarkdown();const payload={title:$("postTitle").value.trim(),slug:$("postSlug").value.trim(),description:$("postDescription").value,category:$("postCategory").value,tags:$("postTags").value.split(/[,，]/).map(x=>x.trim()).filter(Boolean),cover_image:$("postCover").value.trim(),content_markdown:$("postMarkdown").value,status:$("postStatus").value,published:$("postPublished").value};$("editorError").textContent="";if(!payload.title||!payload.content_markdown.trim()){$("editorError").textContent="请填写文章标题和正文";return}if(payload.tags.length>30){$("editorError").textContent="标签不能超过 30 个";return}const btn=$("savePost");btn.disabled=true;btn.textContent="正在保存…";try{const url=editingPostId?"/api/admin/posts/"+encodeURIComponent(editingPostId):"/api/admin/posts";const d=await api(url,{method:editingPostId?"PUT":"POST",body:JSON.stringify(payload)});editingPostId=d.id||editingPostId;$("saveHint").textContent="保存成功，网站内容已立即更新。";await loadPosts();if(d.slug)$("postSlug").value=d.slug}catch(e){$("editorError").textContent=e.message}finally{btn.disabled=false;btn.textContent="保存文章"}};
+$("savePost").onclick=async()=>{if(!syncVisualToMarkdown())return;const payload={title:$("postTitle").value.trim(),slug:$("postSlug").value.trim(),description:$("postDescription").value,category:$("postCategory").value,tags:$("postTags").value.split(/[,，]/).map(x=>x.trim()).filter(Boolean),cover_image:$("postCover").value.trim(),content_markdown:$("postMarkdown").value,status:$("postStatus").value,published:$("postPublished").value};$("editorError").textContent="";if(!payload.title||!payload.content_markdown.trim()){$("editorError").textContent="请填写文章标题和正文";return}if(payload.tags.length>30){$("editorError").textContent="标签不能超过 30 个";return}const btn=$("savePost");btn.disabled=true;btn.textContent="正在保存…";try{const url=editingPostId?"/api/admin/posts/"+encodeURIComponent(editingPostId):"/api/admin/posts";const d=await api(url,{method:editingPostId?"PUT":"POST",body:JSON.stringify(payload)});editingPostId=d.id||editingPostId;$("saveHint").textContent="保存成功，网站内容已立即更新。";await loadPosts();if(d.slug)$("postSlug").value=d.slug}catch(e){$("editorError").textContent=e.message}finally{btn.disabled=false;btn.textContent="保存文章"}};
 $("previewPost").onclick=()=>{const slug=$("postSlug").value.trim();if(!slug){$("editorError").textContent="请先填写文章别名";return}window.open("/posts/"+encodeURIComponent(slug)+"/","_blank","noopener")};
 function insertMarkdown(before,after="",placeholder="请输入内容"){const el=$("postMarkdown");const start=el.selectionStart,end=el.selectionEnd;const selected=el.value.slice(start,end);const text=selected||placeholder;const insertion=before+text+after;el.setRangeText(insertion,start,end,"select");el.focus();const cursor=start+before.length+text.length;el.setSelectionRange(start+before.length,cursor)}
 function insertAtCursor(text){const el=$("postMarkdown");const start=el.selectionStart,end=el.selectionEnd;el.setRangeText(text,start,end,"end");el.focus()}
