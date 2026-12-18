@@ -376,7 +376,7 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
   const themeMatch = meta.match(/(?:^|\\s)theme=(?:"([^"]+)"|\\x27([^\\x27]+)\\x27|([^\\s]+))/i);
   const requestedTheme = (themeMatch?.[1] || themeMatch?.[2] || themeMatch?.[3] || "").trim();
   const cleanMeta = meta.replace(/(?:^|\\s)theme=(?:"[^"]+"|\\x27[^\\x27]+\\x27|[^\\s]+)/i, " ").trim();
-  const availableThemes = CODE_THEMES.map(([id]) => id);
+  const availableThemes: string[] = CODE_THEMES.map(([id]) => id);
   const defaultTheme = availableThemes.includes(requestedTheme) ? requestedTheme : "github-dark";
   const variants: string[] = [];
   const cssParts: string[] = [];
