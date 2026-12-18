@@ -32,7 +32,26 @@
 <div class="field"><label for="postStatus">发布状态</label><select class="editor-input" id="postStatus"><option value="draft">草稿（不公开）</option><option value="published">立即发布</option></select></div>
 <div class="field"><label for="postPublished">发布日期</label><input class="editor-input" id="postPublished" type="date"></div>
 </div><div class="editor-actions"><button class="btn-primary" id="savePost">保存文章</button><button class="btn-soft" id="previewPost">预览线上页面</button><span class="muted" id="saveHint"></span></div><p class="error" id="editorError" role="alert"></p></section>
-<div class="section-grid"><section class="card section-card"><h2>文章分类</h2><p class="hint">维护博客文章使用的分类目录</p><div class="add-row"><input class="tax-input" id="newCategory" maxlength="50" placeholder="输入分类名称"><button class="btn-primary" id="addCategory">添加</button></div><div class="item-list" id="categories"><div class="empty">正在加载…</div></div></section>
+<section class="card" style="margin:16px 0"><div class="post-toolbar"><div><h2 style="font-size:17px;margin:0 0 3px">自定义代码主题</h2><p class="hint" style="margin:0">导入 VS Code 主题 JSON，或直接编辑常用语法颜色；保存后可在文章代码框中选择。</p></div><label class="btn-soft" for="themeImport">导入 VS Code JSON</label><input id="themeImport" type="file" accept=".json,application/json" hidden></div>
+<div class="editor-grid">
+<div class="field"><label for="themeName">主题名称</label><input class="editor-input" id="themeName" maxlength="60" placeholder="例如：我的深色主题"></div>
+<div class="field"><label for="themeType">主题类型</label><select class="editor-input" id="themeType"><option value="dark">深色</option><option value="light">浅色</option></select></div>
+<div class="field"><label for="themeBg">代码背景</label><input class="editor-input" id="themeBg" type="color" value="#1e1e1e"></div>
+<div class="field"><label for="themeFg">默认文字</label><input class="editor-input" id="themeFg" type="color" value="#d4d4d4"></div>
+<div class="field"><label for="themeComment">注释</label><input class="editor-input" id="themeComment" type="color" value="#6a9955"></div>
+<div class="field"><label for="themeString">字符串</label><input class="editor-input" id="themeString" type="color" value="#ce9178"></div>
+<div class="field"><label for="themeKeyword">关键字</label><input class="editor-input" id="themeKeyword" type="color" value="#569cd6"></div>
+<div class="field"><label for="themeFunction">函数</label><input class="editor-input" id="themeFunction" type="color" value="#dcdcaa"></div>
+<div class="field"><label for="themeNumber">数字</label><input class="editor-input" id="themeNumber" type="color" value="#b5cea8"></div>
+<div class="field full"><label>实时预览</label><pre id="themePreview" style="margin:0;padding:16px;border-radius:10px;overflow:auto;font:13px/1.8 ui-monospace,Consolas,monospace;background:#1e1e1e;color:#d4d4d4"><span id="previewComment" style="color:#6a9955">// Custom code theme</span>
+<span id="previewKeyword" style="color:#569cd6">const</span> <span id="previewFunction" style="color:#dcdcaa">greet</span> = (<span style="color:#9cdcfe">name</span>) =&gt; {
+  <span id="previewKeyword2" style="color:#569cd6">return</span> <span id="previewString" style="color:#ce9178">`Hello, ${name}!`</span>;
+};
+<span id="previewComment2" style="color:#6a9955">// Result</span>
+<span id="previewKeyword3" style="color:#569cd6">const</span> count = <span id="previewNumber" style="color:#b5cea8">42</span>;</pre></div>
+<div class="field full"><label for="themeJson">VS Code 主题 JSON（可直接粘贴或导入）</label><textarea class="editor-area" id="themeJson" style="min-height:220px" spellcheck="false" placeholder='{"name":"My Theme","type":"dark","colors":{},"tokenColors":[]}'></textarea></div>
+</div><div class="editor-actions"><button class="btn-primary" id="saveCodeTheme">保存主题</button><button class="btn-soft" id="newCodeTheme">新建主题</button><span class="muted" id="themeHint"></span></div>
+<div class="item-list" id="codeThemesList" style="margin-top:14px"><div class="empty">正在加载自定义主题…</div></div></section><div class="section-grid"><section class="card section-card"><h2>文章分类</h2><p class="hint">维护博客文章使用的分类目录</p><div class="add-row"><input class="tax-input" id="newCategory" maxlength="50" placeholder="输入分类名称"><button class="btn-primary" id="addCategory">添加</button></div><div class="item-list" id="categories"><div class="empty">正在加载…</div></div></section>
 <section class="card section-card"><h2>文章标签</h2><p class="hint">维护文章的主题标签</p><div class="add-row"><input class="tax-input" id="newTag" maxlength="50" placeholder="输入标签名称"><button class="btn-primary" id="addTag">添加</button></div><div class="item-list" id="tagsList"><div class="empty">正在加载…</div></div></section></div><p class="footer-note">Fuwari · 内容管理后台</p></section>
 </main></div>
 <div id="videoDialog" class="video-dialog" role="dialog" aria-modal="true" aria-labelledby="videoDialogTitle"><div class="video-dialog-card"><h2 id="videoDialogTitle">插入视频</h2><p>粘贴 YouTube 官方 iframe 嵌入代码，或粘贴 Bilibili 视频地址 / iframe 代码。</p><label for="videoInput">视频地址或嵌入代码</label><textarea id="videoInput" rows="5" placeholder="YouTube：粘贴完整的 &lt;iframe ...&gt; 嵌入代码&#10;Bilibili：粘贴 https://www.bilibili.com/video/BV..."></textarea><div class="video-size-row"><div><label for="videoWidth">显示宽度（px）</label><input id="videoWidth" type="number" min="320" max="1920" value="1337"></div><div><label for="videoHeight">显示高度（px）</label><input id="videoHeight" type="number" min="180" max="1080" value="752"></div></div><div class="video-dialog-actions"><button type="button" class="btn-soft" id="videoCancel">取消</button><button type="button" class="btn-primary" id="videoInsert">插入视频</button></div></div></div>
@@ -44,7 +63,7 @@ function authMode(setup){$("loginForm").classList.toggle("hidden",setup);$("setu
 $("showSetup").onclick=()=>authMode(true);$("backLogin").onclick=()=>authMode(false);
 $("loginBtn").onclick=async()=>{message("");try{const d=await api("/api/admin/login",{method:"POST",body:JSON.stringify({username:$("loginUser").value,password:$("loginPass").value})});await showApp(d.username)}catch(e){message(e.message)}};
 $("setupBtn").onclick=async()=>{message("");try{const d=await api("/api/admin/setup",{method:"POST",body:JSON.stringify({setupKey:$("setupKey").value,username:$("setupUser").value,password:$("setupPass").value})});await showApp(d.username)}catch(e){message(e.message)}};
-async function showApp(username){$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("welcome").textContent="已登录："+username;await Promise.all([loadTaxonomy(),loadPosts()])}
+async function showApp(username){$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("welcome").textContent="已登录："+username;await Promise.all([loadTaxonomy(),loadPosts(),loadCodeThemes()])}
 $("logout").onclick=async()=>{try{await api("/api/admin/logout",{method:"POST",body:"{}"})}finally{location.reload()}};
 async function loadTaxonomy(){try{const d=await api("/api/admin/taxonomy");renderList("categories",d.categories||[],"category");renderList("tagsList",d.tags||[],"tag")}catch(e){$("categories").innerHTML='<div class="empty">加载失败，请刷新后重试</div>';$("tagsList").innerHTML='<div class="empty">加载失败，请刷新后重试</div>'}}
 function renderList(target,items,type){const box=$(target);box.replaceChildren();if(!items.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="暂无"+(type==="category"?"分类":"标签");box.append(empty);return}items.forEach(item=>{const row=document.createElement("div");row.className="item";const name=document.createElement("span");name.className="item-name";name.textContent=item.name;const del=document.createElement("button");del.className="btn-danger";del.textContent="删除";del.onclick=async()=>{if(!confirm("确定删除“"+item.name+"”？"))return;try{await api("/api/admin/taxonomy",{method:"DELETE",body:JSON.stringify({type,id:item.id})});await loadTaxonomy()}catch(e){alert(e.message)}};row.append(name,del);box.append(row)})}
@@ -109,4 +128,50 @@ $("coverFile").onchange=async()=>{const file=$("coverFile").files[0];if(!file)re
 
 function applySiteHue(){const saved=localStorage.getItem("hue");const hue=Number(saved);document.documentElement.style.setProperty("--hue",Number.isFinite(hue)&&hue>=0&&hue<=360?String(hue):"250")}applySiteHue();window.addEventListener("storage",e=>{if(e.key==="hue"||e.key===null)applySiteHue()});$("themeToggle").onclick=()=>{document.documentElement.classList.toggle("dark");localStorage.setItem("fuwari-admin-theme",document.documentElement.classList.contains("dark")?"dark":"light")};if(localStorage.getItem("fuwari-admin-theme")==="dark")document.documentElement.classList.add("dark");
 (async()=>{try{const d=await api("/api/admin/me");await showApp(d.username)}catch{}})();
-</script></body></html>
+
+let editingCodeThemeId=null;
+let savedCodeThemes=[];
+function buildThemeFromPalette(){
+ const colors={"editor.background":$("themeBg").value,"editor.foreground":$("themeFg").value};
+ const tokenColors=[
+  {scope:["comment","punctuation.definition.comment"],settings:{foreground:$("themeComment").value,fontStyle:"italic"}},
+  {scope:["string","string.quoted"],settings:{foreground:$("themeString").value}},
+  {scope:["keyword","storage","storage.type"],settings:{foreground:$("themeKeyword").value}},
+  {scope:["entity.name.function","support.function"],settings:{foreground:$("themeFunction").value}},
+  {scope:["constant.numeric","constant.language"],settings:{foreground:$("themeNumber").value}}
+ ];
+ return {name:$("themeName").value.trim()||"Custom Theme",type:$("themeType").value,colors,tokenColors};
+}
+function updateThemePreview(){
+ const ids=["themeBg","themeFg","themeComment","themeString","themeKeyword","themeFunction","themeNumber"];
+ const values=ids.map(id=>$(id).value);
+ $("themePreview").style.background=values[0];$("themePreview").style.color=values[1];
+ ["previewComment","previewComment2"].forEach(id=>$(id).style.color=values[2]);
+ ["previewString"].forEach(id=>$(id).style.color=values[3]);
+ ["previewKeyword","previewKeyword2","previewKeyword3"].forEach(id=>$(id).style.color=values[4]);
+ $("previewFunction").style.color=values[5];$("previewNumber").style.color=values[6];
+ $("themeJson").value=JSON.stringify(buildThemeFromPalette(),null,2);
+}
+function applyThemeToEditor(theme){
+ $("themeName").value=theme.name||"";$("themeType").value=theme.type==="light"?"light":"dark";
+ const colors=theme.colors||{}, tokens=theme.tokenColors||[];
+ const colorFor=(scope,fallback)=>{const t=tokens.find(x=>String(x.scope||"").includes(scope));return t?.settings?.foreground||fallback};
+ const pick=(key,fallback)=>/^#[0-9a-fA-F]{6}$/.test(colors[key]||"")?colors[key]:fallback;
+ $("themeBg").value=pick("editor.background","#1e1e1e");$("themeFg").value=pick("editor.foreground","#d4d4d4");
+ const tokenIds=[["themeComment","comment","#6a9955"],["themeString","string","#ce9178"],["themeKeyword","keyword","#569cd6"],["themeFunction","entity.name.function","#dcdcaa"],["themeNumber","constant.numeric","#b5cea8"]];
+ for(const [id,scope,fallback] of tokenIds){const c=colorFor(scope,fallback);$(id).value=/^#[0-9a-fA-F]{6}$/.test(c)?c:fallback}
+ $("themeJson").value=JSON.stringify(theme,null,2);updateThemePreview();
+}
+async function loadCodeThemes(){
+ try{const d=await api("/api/admin/code-themes");savedCodeThemes=d.themes||[];const box=$("codeThemesList");box.replaceChildren();
+ if(!savedCodeThemes.length){const e=document.createElement("div");e.className="empty";e.textContent="还没有自定义主题";box.append(e);return}
+ savedCodeThemes.forEach(t=>{const row=document.createElement("div");row.className="item";const name=document.createElement("span");name.className="item-name";name.textContent=t.name+" · "+(t.theme.type==="light"?"浅色":"深色");const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="6px";const edit=document.createElement("button");edit.className="btn-soft";edit.textContent="编辑";edit.onclick=()=>{editingCodeThemeId=t.id;applyThemeToEditor(t.theme);$("themeName").value=t.name;$("themeHint").textContent="正在编辑："+t.name};const del=document.createElement("button");del.className="btn-danger";del.textContent="删除";del.onclick=async()=>{if(!confirm("确定删除主题“"+t.name+"”？"))return;try{await api("/api/admin/code-themes",{method:"DELETE",body:JSON.stringify({id:t.id})});if(editingCodeThemeId===t.id)newCodeTheme();await loadCodeThemes()}catch(e){alert(e.message)}};actions.append(edit,del);row.append(name,actions);box.append(row)});
+ }catch(e){$("codeThemesList").textContent="加载失败："+e.message}
+}
+function newCodeTheme(){editingCodeThemeId=null;$("themeName").value="";$("themeType").value="dark";$("themeBg").value="#1e1e1e";$("themeFg").value="#d4d4d4";$("themeComment").value="#6a9955";$("themeString").value="#ce9178";$("themeKeyword").value="#569cd6";$("themeFunction").value="#dcdcaa";$("themeNumber").value="#b5cea8";updateThemePreview();$("themeHint").textContent="新建主题"}
+$("newCodeTheme").onclick=newCodeTheme;
+for(const id of ["themeBg","themeFg","themeComment","themeString","themeKeyword","themeFunction","themeNumber"])$(id).addEventListener("input",updateThemePreview);
+$("themeJson").addEventListener("input",()=>{try{const t=JSON.parse($("themeJson").value);if(t&&t.colors)applyThemeToEditor(t)}catch{}});
+$("themeImport").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>512000)throw Error("主题文件不能超过 500 KB");const t=JSON.parse(await file.text());if(!t||!t.colors||!Array.isArray(t.tokenColors||[]))throw Error("不是有效的 VS Code 主题 JSON");applyThemeToEditor(t);editingCodeThemeId=null;$("themeHint").textContent="已导入："+file.name}catch(err){alert(err.message)}e.target.value=""};
+$("saveCodeTheme").onclick=async()=>{try{const theme=JSON.parse($("themeJson").value);if(!theme.name)theme.name=$("themeName").value.trim();const name=$("themeName").value.trim()||theme.name;if(!name)throw Error("请填写主题名称");const body={id:editingCodeThemeId,name,theme};await api("/api/admin/code-themes",{method:editingCodeThemeId?"PUT":"POST",body:JSON.stringify(body)});$("themeHint").textContent="主题已保存到 D1";newCodeTheme();await loadCodeThemes()}catch(e){$("themeHint").textContent=e.message}};
+\n</script></body></html>
