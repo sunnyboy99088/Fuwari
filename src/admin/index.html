@@ -34,7 +34,7 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
 .tiptap-toolbar button:hover{border-color:var(--primary);color:var(--primary)}
 .tiptap-editor{min-height:560px;background:var(--card-bg);color:var(--deep-text)}
 .tiptap-content{min-height:560px;max-width:900px;margin:0 auto;padding:38px 48px;outline:none;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
-.tiptap-content h1,.tiptap-content h2,.tiptap-content h3{line-height:1.35;margin:1.3em 0 .6em}
+.tiptap-content h1,.tiptap-content h2,.tiptap-content h3{line-height:1.3;font-weight:750;letter-spacing:-.025em;color:var(--deep-text)}.tiptap-content h1{font-size:2.15em;margin:1.15em 0 .55em}.tiptap-content h2{font-size:1.7em;margin:1.25em 0 .6em}.tiptap-content h3{font-size:1.32em;margin:1.3em 0 .65em}
 .tiptap-content blockquote{margin:1em 0;padding:8px 18px;border-left:4px solid var(--primary);background:var(--page-bg)}
 .tiptap-content pre{padding:16px;border-radius:10px;background:#171923;color:#f4f4f5;overflow:auto}
 .tiptap-content pre.tiptap-code-block{padding:0;border-radius:10px;background:#171923;color:#f4f4f5;overflow:auto}
@@ -140,15 +140,23 @@ $("addCategory").onclick=()=>addTax("category");$("addTag").onclick=()=>addTax("
 let tiptapInstance=null, tiptapInitPromise=null;
 async function ensureTiptap(){
  if(tiptapInstance)return tiptapInstance;
- if(!tiptapInitPromise)tiptapInitPromise=import("/admin/tiptap-editor.js?v=githubcardpreview1").then(({createFuwariEditor})=>{
+ if(!tiptapInitPromise)tiptapInitPromise=import("/admin/tiptap-editor.js?v=headinglevels2").then(({createFuwariEditor})=>{
    tiptapInstance=createFuwariEditor({element:$("tiptapEditor"),initialMarkdown:$("postMarkdown").value||"",onUpdate:md=>{
      $("postMarkdown").value=md;
      $("wordCount").textContent=md.replace(/\s/g,"").length+" 字";
    }});
+   const syncHeadingControl=()=>{
+     const editor=tiptapInstance.editor;
+     const heading=[1,2,3,4,5,6].find(level=>editor.isActive("heading",{level}));
+     $("tipHeading").value=heading?"h"+heading:"p";
+   };
    tiptapInstance.editor.on("selectionUpdate",({editor})=>{
      const selection=editor.state.selection;
      if(!selection.empty)savedColorSelection={from:selection.from,to:selection.to};
+     syncHeadingControl();
    });
+   tiptapInstance.editor.on("update",syncHeadingControl);
+   syncHeadingControl();
    return tiptapInstance;
  }).catch(e=>{tiptapInitPromise=null;throw e});
  return tiptapInitPromise;
