@@ -77,6 +77,13 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
 .stats-grid{margin-bottom:0}
 @media(max-width:850px){#app:not(.hidden){grid-template-columns:1fr;row-gap:14px}#app>.dashboard-head,#app>.stats-grid,#app>.workspace-nav,#postsSection,#postEditor,#taxonomySection,#app>.footer-note{grid-column:1;grid-row:auto}#app>.workspace-nav{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:5px}.workspace-nav-label,.workspace-nav-divider{display:none}.workspace-nav a{justify-content:center;padding:9px 6px}.workspace-nav a>span:last-child small{display:none}.workspace-icon{width:27px;height:27px;flex-basis:27px}#app>.footer-note{text-align:center}}
 @media(max-width:560px){#app>.workspace-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-nav a{flex-direction:column;gap:4px;font-size:11px}.workspace-nav a>span:last-child strong{font-size:11px}.dashboard-head{gap:10px}.stats-grid{gap:9px}.stats-card{min-width:0}}
+
+/* Heading-level selector mirrors the typography used in the editable article body. */
+#tipHeading{font-size:16px;font-weight:400}
+#tipHeading option{font-size:16px;font-weight:400}
+#tipHeading option[value="h1"]{font-size:34.4px;font-weight:750}
+#tipHeading option[value="h2"]{font-size:27.2px;font-weight:750}
+#tipHeading option[value="h3"]{font-size:21.12px;font-weight:750}
 </style></head><body><div class="shell">
 <header class="navbar"><a class="brand" href="/"><span class="brand-mark">F</span><span>Fuwari</span></a><div class="nav-right"><button class="plain-btn" id="themeToggle" aria-label="切换主题">◐</button><a class="plain-btn" href="/">返回博客 ↗</a></div></header>
 <main class="container">
@@ -159,7 +166,12 @@ async function ensureTiptap(){
    const syncHeadingControl=()=>{
      const editor=tiptapInstance.editor;
      const heading=[1,2,3,4,5,6].find(level=>editor.isActive("heading",{level}));
-     $("tipHeading").value=heading?"h"+heading:"p";
+     const level=heading?"h"+heading:"p";
+     const control=$("tipHeading");
+     control.value=level;
+     const styles={p:{size:"16px",weight:"400"},h1:{size:"34.4px",weight:"750"},h2:{size:"27.2px",weight:"750"},h3:{size:"21.12px",weight:"750"}};
+     control.style.fontSize=styles[level].size;
+     control.style.fontWeight=styles[level].weight;
    };
    tiptapInstance.editor.on("selectionUpdate",({editor})=>{
      const selection=editor.state.selection;
