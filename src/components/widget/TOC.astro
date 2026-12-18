@@ -124,16 +124,6 @@ class TableOfContents extends HTMLElement {
             if (sectionTop < viewportBottom && sectionBottom > viewportTop) {
                 nextActive[i] = true;
 
-                // Keep the nearest parent heading active for nested sections.
-                let parentDepth = depth;
-                for (let j = i - 1; j >= 0; j--) {
-                    const previousDepth = Number(this.headings[j]?.tagName.substring(1));
-                    if (previousDepth < parentDepth) {
-                        nextActive[j] = true;
-                        parentDepth = previousDepth;
-                    }
-                    if (parentDepth <= 2) break;
-                }
             }
         }
 
