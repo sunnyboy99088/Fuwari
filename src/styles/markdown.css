@@ -262,14 +262,8 @@
 
 
 /* KaTeX: isolate formula typography from prose/code styles and keep math readable. */
-.custom-md .katex,
-.custom-md .katex * {
-    font-family: KaTeX_Main, "Times New Roman", serif;
-    font-size: inherit;
-    line-height: normal;
-}
 .custom-md .katex {
-    font-size: 1.08em;
+    line-height: normal;
     text-rendering: auto;
 }
 .custom-md .katex-display-container .katex {
