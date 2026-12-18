@@ -5,7 +5,7 @@ import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badg
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.ts";
 
 export default defineEcConfig({
-  themes: ["github-dark", "github-light"],
+  themes: ["github-dark"],
   shiki: {},
   plugins: [
     pluginCollapsibleSections(),
