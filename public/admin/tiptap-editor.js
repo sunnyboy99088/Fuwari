@@ -36,6 +36,16 @@ const FencedCodeBlock = CodeBlock.extend({
     return "```" + lang + (meta ? " " + meta : "") + "\n" + code + "\n```";
   },
 });
+const TextStyleWithMarkdown = TextStyle.extend({
+  renderMarkdown(node, helpers) {
+    const attrs = node.attrs || {};
+    const styles = [];
+    if (attrs.color) styles.push("color:" + String(attrs.color).replace(/[^#(),.%a-zA-Z0-9 -]/g, ""));
+    if (attrs.backgroundColor) styles.push("background-color:" + String(attrs.backgroundColor).replace(/[^#(),.%a-zA-Z0-9 -]/g, ""));
+    const content = helpers.renderChildren(node.content || []);
+    return styles.length ? '<span style="' + styles.join(";") + '">' + content + "</span>" : content;
+  },
+});
 const safeText = (value) => String(value ?? "").replace(/[<>]/g, "");
 const Admonition = Node.create({
   name: "fuwariAdmonition", group: "block", content: "block+",
@@ -101,7 +111,7 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
       StarterKit.configure({ link: false, underline: false, codeBlock: false }),
       FencedCodeBlock,
       Underline,
-      TextStyle, Color, BackgroundColor,
+      TextStyleWithMarkdown, Color, BackgroundColor,
       Link.configure({ openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] }),
       Image.configure({ inline: false, allowBase64: false }),
       Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
