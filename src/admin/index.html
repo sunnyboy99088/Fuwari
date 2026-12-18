@@ -95,7 +95,7 @@ async function ensureTiptap(){
  if(!tiptapInitPromise)tiptapInitPromise=import("/admin/tiptap-editor.js").then(({createFuwariEditor})=>{
    tiptapInstance=createFuwariEditor({element:$("tiptapEditor"),initialMarkdown:$("postMarkdown").value||"",onUpdate:md=>{
      $("postMarkdown").value=md;
-     $("wordCount").textContent=md.replace(/\\s/g,"").length+" 字";
+     $("wordCount").textContent=md.replace(/\s/g,"").length+" 字";
    }});
    return tiptapInstance;
  }).catch(e=>{tiptapInitPromise=null;throw e});
