@@ -466,6 +466,8 @@
     cursor: pointer;
 }
 .custom-md .code-theme-variant { display: none; }
+.custom-md .code-theme-variant[hidden] { display: none !important; }
+.custom-md .code-theme-variant:not([hidden]) { display: block !important; }
 .custom-md .code-theme-switcher[data-code-theme="github-dark"] [data-code-theme="github-dark"],
 .custom-md .code-theme-switcher[data-code-theme="github-light"] [data-code-theme="github-light"],
 .custom-md .code-theme-switcher[data-code-theme="dracula"] [data-code-theme="dracula"],
