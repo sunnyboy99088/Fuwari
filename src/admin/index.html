@@ -74,7 +74,7 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
     <button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="strike"><s>S</s></button>
     <label class="tip-color-control" title="文字颜色">文字色 <input type="color" id="tipTextColor" value="#222222" aria-label="文字颜色"></label><label class="tip-color-control" title="文字背景色">背景色 <input type="color" id="tipBackgroundColor" value="#fff2a8" aria-label="文字背景色"></label><button type="button" id="tipClearColors">清除颜色</button>
     <button type="button" data-cmd="bullet">无序列表</button><button type="button" data-cmd="ordered">有序列表</button><button type="button" data-cmd="blockquote">引用</button><button type="button" data-cmd="inlineCode"><code>行内代码</code></button><button type="button" data-cmd="code">代码块</button><button type="button" data-cmd="table">表格</button><button type="button" data-cmd="link">链接</button>
-    <button type="button" id="htmlSourceBtn">HTML 源码</button><button type="button" data-cmd="admonition">提示框</button><button type="button" data-cmd="math">公式</button><button type="button" data-cmd="video">视频</button><button type="button" id="tiptapImageBtn">图片</button>
+    <button type="button" id="htmlSourceBtn">HTML 源码</button><button type="button" data-cmd="githubCard">插入 GitHub 仓库卡片</button><button type="button" data-cmd="admonition">提示框</button><button type="button" data-cmd="math">公式</button><button type="button" data-cmd="video">视频</button><button type="button" id="tiptapImageBtn">图片</button>
   </div>
   <div id="tiptapEditor" class="tiptap-editor" aria-label="文章正文编辑区"></div>
   <div class="tiptap-foot"><span>内容以 Fuwari Markdown 格式保存；图片上传至原有 R2。</span><span id="wordCount">0 字</span></div>
@@ -257,6 +257,7 @@ document.querySelectorAll("[data-cmd]").forEach(btn=>btn.addEventListener("click
  else if(cmd==="bullet")chain.toggleBulletList().run();else if(cmd==="ordered")chain.toggleOrderedList().run();else if(cmd==="blockquote")chain.toggleBlockquote().run();else if(cmd==="inlineCode")chain.toggleCode().run();else if(cmd==="code")chain.toggleCodeBlock().run();
  else if(cmd==="table")chain.insertTable({rows:3,cols:3,withHeaderRow:true}).run();
  else if(cmd==="link"){const href=prompt("请输入链接地址","https://");if(href)chain.extendMarkRange("link").setLink({href}).run()}
+ else if(cmd==="githubCard"){const repo=prompt("请输入 GitHub 仓库地址（格式：owner/repo）","saicaca/fuwari");if(repo!==null){const value=repo.trim().replace(/^https?:\/\/github\.com\//i,"").replace(/\.git$/i,"").replace(/^\/+|\/+$/g,"");if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value)){alert("仓库格式不正确，请输入 owner/repo，例如 saicaca/fuwari");}else{chain.insertContent({type:"paragraph",content:[{type:"text",text:'::github{repo="'+value+'"}'}]}).run();}}}
  else if(cmd==="admonition"){const kind=await chooseAdmonitionKind();if(kind)ed.insertAdmonition(kind)}
  else if(cmd==="math"){const latex=prompt("输入 LaTeX 公式","E=mc^2");if(latex)chain.insertContent({type:"inlineMath",attrs:{latex}}).run()}
  else if(cmd==="video"){openVideoDialog()}
