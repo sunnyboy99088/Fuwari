@@ -3,8 +3,8 @@ import { pluginFrames } from "@expressive-code/plugin-frames";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import { pluginShiki } from "@expressive-code/plugin-shiki";
 import { pluginTextMarkers } from "@expressive-code/plugin-text-markers";
-import { pluginCustomCopyButton } from "./custom-copy-button";
-import { pluginLanguageBadge } from "./language-badge";
+import { pluginCustomCopyButton } from "./custom-copy-button.ts";
+import { pluginLanguageBadge } from "./language-badge.ts";
 
 /**
  * One source of truth for native Expressive Code plugins.
