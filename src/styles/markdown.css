@@ -119,3 +119,143 @@
     }
     
 }
+
+
+/* Worker-safe Markdown renderer: restore Fuwari's original dark code presentation. */
+.custom-md .expressive-code {
+    margin: 1rem 0;
+    color: #e1e4e8;
+}
+.custom-md .expressive-code .frame {
+    position: relative;
+    overflow: hidden;
+    margin: 0;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: .75rem;
+    background: var(--codeblock-bg);
+}
+.custom-md .expressive-code .code-header {
+    min-height: 2.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .35rem .75rem;
+    color: rgba(255,255,255,.65);
+    background: var(--codeblock-topbar-bg);
+    font: 600 .72rem/1.4 'JetBrains Mono Variable', ui-monospace, monospace;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.custom-md .expressive-code .code-header [data-language] {
+    color: oklch(0.75 0.1 var(--hue));
+}
+.custom-md .expressive-code pre,
+.custom-md .expressive-code pre.shiki {
+    margin: 0 !important;
+    padding: 1rem 1.1rem !important;
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+    background: var(--codeblock-bg) !important;
+    color: #e1e4e8 !important;
+    font: .875rem/1.5rem 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    tab-size: 2;
+}
+.custom-md .expressive-code pre code,
+.custom-md .expressive-code pre.shiki code {
+    display: block;
+    padding: 0 !important;
+    overflow: visible;
+    border: 0;
+    background: transparent !important;
+    color: inherit !important;
+    font: inherit;
+    counter-reset: line;
+}
+.custom-md .expressive-code pre .line {
+    min-height: 1.5rem;
+}
+.custom-md .expressive-code .copy-btn {
+    all: unset;
+    cursor: pointer;
+    opacity: 0;
+    padding: .1rem .45rem;
+    border-radius: .35rem;
+    color: rgba(255,255,255,.75);
+    background: rgba(255,255,255,.08);
+    transition: opacity .2s, background .2s;
+}
+.custom-md .expressive-code .frame:hover .copy-btn,
+.custom-md .expressive-code .copy-btn:focus-visible {
+    opacity: 1;
+}
+.custom-md .expressive-code .copy-btn:hover {
+    background: rgba(255,255,255,.18);
+}
+.custom-md .expressive-code .copy-btn.success {
+    opacity: 1;
+    color: #7ee787;
+}
+.custom-md :not(pre) > code {
+    color: var(--inline-code-color) !important;
+    background: var(--inline-code-bg) !important;
+    padding: .15em .4em;
+    border-radius: .35rem;
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: .9em;
+}
+.custom-md .katex-display-container {
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 1.2rem 0;
+    padding: .25rem 0;
+    text-align: center;
+}
+.custom-md .math-inline {
+    white-space: normal;
+}
+.custom-md blockquote.admonition {
+    margin: 1.25rem 0;
+    padding: .85rem 1rem .85rem 1.15rem;
+    border: 0;
+    border-left: 4px solid var(--admonition-color, var(--primary));
+    border-radius: .65rem;
+    background: color-mix(in oklab, var(--admonition-color, var(--primary)) 8%, var(--card-bg));
+}
+.custom-md blockquote.admonition::before {
+    display: none;
+}
+.custom-md .admonition .bdm-title {
+    display: block;
+    margin: 0 0 .45rem;
+    color: var(--admonition-color, var(--primary));
+    font-weight: 700;
+    font-size: .92rem;
+}
+.custom-md .admonition > :last-child {
+    margin-bottom: 0;
+}
+.custom-md .bdm-tip { --admonition-color: var(--admonitions-color-tip); }
+.custom-md .bdm-note { --admonition-color: var(--admonitions-color-note); }
+.custom-md .bdm-important { --admonition-color: var(--admonitions-color-important); }
+.custom-md .bdm-warning { --admonition-color: var(--admonitions-color-warning); }
+.custom-md .bdm-caution { --admonition-color: var(--admonitions-color-caution); }
+.custom-md .video-container {
+    position: relative;
+    width: 100%;
+    margin: 1.25rem 0;
+    overflow: hidden;
+    border-radius: .75rem;
+    background: #000;
+    aspect-ratio: 16 / 9;
+}
+.custom-md .video-container iframe,
+.custom-md iframe {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    min-height: 18rem;
+    border: 0;
+    background: #000;
+}
