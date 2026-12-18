@@ -28,6 +28,11 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
 .tiptap-content h1,.tiptap-content h2,.tiptap-content h3{line-height:1.35;margin:1.3em 0 .6em}
 .tiptap-content blockquote{margin:1em 0;padding:8px 18px;border-left:4px solid var(--primary);background:var(--page-bg)}
 .tiptap-content pre{padding:16px;border-radius:10px;background:#171923;color:#f4f4f5;overflow:auto}
+.tiptap-content pre.tiptap-code-block{padding:0;border-radius:10px;background:#171923;color:#f4f4f5;overflow:auto}
+.tiptap-code-block-header{display:flex;align-items:center;min-height:34px;padding:4px 10px;background:rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)}
+.tiptap-code-language{max-width:180px;height:25px;padding:2px 25px 2px 7px;border:0;border-radius:6px;background:transparent;color:#9fb4d0;font:600 11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;cursor:pointer;outline:none}
+.tiptap-code-language option{background:#171923;color:#f4f4f5}
+.tiptap-code-block>code{display:block;min-height:1.6em;padding:12px 16px;white-space:pre;outline:none}
 .tiptap-content img{max-width:100%;height:auto;border-radius:9px}
 .tiptap-content table{border-collapse:collapse;width:100%}.tiptap-content td,.tiptap-content th{border:1px solid var(--line-color);padding:8px}
 .tiptap-content .fuwari-admonition{margin:1.1em 0;padding:12px 16px;border-left:4px solid #8b8b8b;border-radius:8px;background:#f3f4f6;color:#263238}
@@ -56,7 +61,6 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
 <div class="tiptap-shell" id="tiptapShell">
   <div class="tiptap-toolbar" role="toolbar" aria-label="文章编辑工具">
     <button type="button" data-cmd="undo" title="撤销（Ctrl+Z）">↶ 撤销</button><button type="button" data-cmd="redo" title="重做（Ctrl+Y）">↷ 前进</button>
-    <select id="tipCodeLanguage" aria-label="代码语言" title="选择当前代码块语言"><option value="">代码语言</option><option value="plaintext">纯文本</option><option value="bash">Bash</option><option value="c">C</option><option value="cpp">C++</option><option value="csharp">C#</option><option value="css">CSS</option><option value="html">HTML</option><option value="java">Java</option><option value="javascript">JavaScript</option><option value="json">JSON</option><option value="jsx">JSX</option><option value="markdown">Markdown</option><option value="php">PHP</option><option value="python">Python</option><option value="sql">SQL</option><option value="typescript">TypeScript</option><option value="tsx">TSX</option><option value="xml">XML</option><option value="yaml">YAML</option></select>
     <select id="tipHeading" aria-label="标题级别"><option value="p">正文</option><option value="h1">标题 1</option><option value="h2">标题 2</option><option value="h3">标题 3</option></select>
     <button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="strike"><s>S</s></button>
     <label class="tip-color-control" title="文字颜色">文字色 <input type="color" id="tipTextColor" value="#222222" aria-label="文字颜色"></label><label class="tip-color-control" title="文字背景色">背景色 <input type="color" id="tipBackgroundColor" value="#fff2a8" aria-label="文字背景色"></label><button type="button" id="tipClearColors">清除颜色</button>
@@ -169,7 +173,7 @@ $("tipTextColor").addEventListener("input",e=>applySelectedColor("setColor",e.ta
 $("tipBackgroundColor").addEventListener("input",e=>applySelectedColor("setBackgroundColor",e.target.value));
 $("tipClearColors").addEventListener("pointerdown",rememberColorSelection);
 $("tipClearColors").addEventListener("click",()=>{if(!tiptapInstance)return;const ed=tiptapInstance.editor;const range=savedColorSelection;if(range&&range.to>range.from)ed.chain().setTextSelection(range).focus().unsetColor().unsetBackgroundColor().run();else ed.chain().focus().unsetColor().unsetBackgroundColor().run();savedColorSelection=null;});
-$("tipCodeLanguage").addEventListener("change",e=>{if(!tiptapInstance)return;const lang=e.target.value||null;if(tiptapInstance.editor.isActive("codeBlock"))tiptapInstance.editor.chain().focus().updateAttributes("codeBlock",{language:lang}).run();else{tiptapInstance.editor.chain().focus().setCodeBlock({language:lang}).run()}});
+
 $("tipHeading").addEventListener("change",e=>{if(!tiptapInstance)return;const v=e.target.value;const chain=tiptapInstance.editor.chain().focus();if(v==="p")chain.setParagraph().run();else chain.setHeading({level:Number(v.slice(1))}).run()});
 document.querySelectorAll("[data-cmd]").forEach(btn=>btn.addEventListener("click",async()=>{
  const ed=await ensureTiptap(), chain=ed.editor.chain().focus(), cmd=btn.dataset.cmd;
