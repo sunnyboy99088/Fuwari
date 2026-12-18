@@ -18,34 +18,6 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
 @media(max-width:850px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.stats-grid{gap:9px}.stats-card{padding:14px;min-height:98px}.stats-value{font-size:25px}.workspace-nav a{flex:1;justify-content:center}}
 
-/* WeChat-style article composer; keep Markdown as the canonical D1 format. */
-.wechat-editor-shell{border:1px solid var(--line-color);border-radius:14px;overflow:hidden;background:var(--card-bg)}
-.wechat-editor-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line-color);background:var(--page-bg)}
-.wechat-editor-top>div:first-child{display:grid;gap:2px}.wechat-editor-top strong{font-size:14px}.wechat-editor-top span,.wechat-editor-foot{font-size:12px;color:var(--muted)}
-.editor-mode-switch{display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--btn-regular-bg)}
-.mode-btn{padding:7px 11px;border-radius:7px;background:transparent;color:var(--muted);font-size:12px;font-weight:650}
-.mode-btn.active{background:var(--card-bg);color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.wang-toolbar{border-bottom:1px solid var(--line-color)}
-.wang-editor{min-height:560px;background:var(--card-bg);color:#242424}
-.wang-editor .w-e-text-container{min-height:560px!important;background:#fff}
-.wang-editor .w-e-text-container [data-slate-editor]{min-height:560px!important;padding:42px 56px!important;max-width:860px;margin:0 auto;font-size:16px;line-height:1.9;color:#242424}
-.wang-editor .w-e-text-container h1,.wang-editor .w-e-text-container h2,.wang-editor .w-e-text-container h3{font-weight:700}
-.wechat-editor-foot{display:flex;justify-content:space-between;gap:12px;padding:9px 13px;border-top:1px solid var(--line-color);background:var(--page-bg)}
-.wechat-editor-shell.source-mode .wang-toolbar,.wechat-editor-shell.source-mode .wang-editor{display:none}
-.wechat-editor-shell.visual-mode #postMarkdown{display:none}#postEditor:has(.wechat-editor-shell.visual-mode) .md-toolbar{display:none}
-.wechat-editor-shell.source-mode #postMarkdown{display:block;border-radius:0 0 11px 11px}
-#postMarkdown{margin-top:0}
-@media(max-width:680px){.wechat-editor-top{align-items:flex-start;flex-direction:column}.wang-editor .w-e-text-container [data-slate-editor]{padding:24px 18px!important}.wang-editor,.wang-editor .w-e-text-container{min-height:440px!important}.editor-mode-switch{width:100%}.mode-btn{flex:1}}
-/* Halo Fuwari admonition editor extension port */
-.fuwari-admonition{margin:1.1em 0;padding:12px 16px;border:0;border-left:4px solid #8b8b8b;border-radius:8px;background:#f3f4f6;color:#263238}
-.fuwari-admonition>p[data-fuwari-title]{font-weight:750;margin:0 0 7px;outline:none;cursor:text}
-.fuwari-admonition>p:last-child{margin-bottom:0}
-.fuwari-admonition-note{border-left-color:#448aff;background:#eaf3ff}
-.fuwari-admonition-tip{border-left-color:#00a67d;background:#e8f7f1}
-.fuwari-admonition-important{border-left-color:#8b5cf6;background:#f2edff}
-.fuwari-admonition-warning{border-left-color:#e6a23c;background:#fff6e5}
-.fuwari-admonition-caution{border-left-color:#e05252;background:#fff0f0}
-.wang-editor .w-e-text-container blockquote.fuwari-admonition{padding:12px 16px;margin:1.1em 0}
 /* Standalone Tiptap authoring surface */
 .tiptap-shell{border:1px solid var(--line-color);border-radius:14px;overflow:hidden;background:var(--card-bg)}
 .tiptap-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:var(--page-bg);border-bottom:1px solid var(--line-color)}
