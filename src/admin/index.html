@@ -120,7 +120,7 @@ $("addCategory").onclick=()=>addTax("category");$("addTag").onclick=()=>addTax("
 let tiptapInstance=null, tiptapInitPromise=null;
 async function ensureTiptap(){
  if(tiptapInstance)return tiptapInstance;
- if(!tiptapInitPromise)tiptapInitPromise=import("./tiptap-editor.js").then(({createFuwariEditor})=>{
+ if(!tiptapInitPromise)tiptapInitPromise=import("/admin/tiptap-editor.js").then(({createFuwariEditor})=>{
    tiptapInstance=createFuwariEditor({element:$("tiptapEditor"),initialMarkdown:$("postMarkdown").value||"",onUpdate:md=>{
      $("postMarkdown").value=md;
      $("wordCount").textContent=md.replace(/\\s/g,"").length+" 字";
