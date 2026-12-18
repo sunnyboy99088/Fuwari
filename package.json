@@ -62,7 +62,8 @@
     "unist-util-visit": "^5.0.0",
     "@astrojs/cloudflare": "12.6.12",
     "@astrojs/markdown-remark": "^6.3.8",
-    "rehype-expressive-code": "^0.41.4"
+    "rehype-expressive-code": "^0.41.4",
+    "shiki": "^3.19.0"
   },
   "devDependencies": {
     "@astrojs/ts-plugin": "^1.10.6",
