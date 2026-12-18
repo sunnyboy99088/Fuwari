@@ -156,9 +156,15 @@ function closeVideoDialog(){$("videoDialog").classList.remove("open")}
 $("videoCancel").addEventListener("click",closeVideoDialog);
 $("videoDialog").addEventListener("click",e=>{if(e.target===$("videoDialog"))closeVideoDialog()});
 $("videoInsert").addEventListener("click",async()=>{const embed=buildVideoEmbed($("videoInput").value,$("videoWidth").value,$("videoHeight").value);if(!embed){alert("无法识别视频内容。YouTube 请粘贴完整官方 iframe 嵌入代码；Bilibili 可粘贴视频播放页地址或 iframe 代码。");return}try{const frame=new DOMParser().parseFromString(embed,"text/html").querySelector("iframe");const ed=await ensureTiptap();ed.insertVideo({src:frame.getAttribute("src"),title:frame.getAttribute("title")||"视频播放器",width:frame.getAttribute("width")||"960",height:frame.getAttribute("height")||"540"});closeVideoDialog()}catch(e){alert(e.message)}});
-$("tipTextColor").addEventListener("input",e=>{if(tiptapInstance)tiptapInstance.editor.chain().focus().setColor(e.target.value).run()});
-$("tipBackgroundColor").addEventListener("input",e=>{if(tiptapInstance)tiptapInstance.editor.chain().focus().setBackgroundColor(e.target.value).run()});
-$("tipClearColors").addEventListener("click",()=>{if(tiptapInstance)tiptapInstance.editor.chain().focus().unsetColor().unsetBackgroundColor().run()});
+let savedColorSelection=null;
+function rememberColorSelection(){if(!tiptapInstance)return;savedColorSelection={from:tiptapInstance.editor.state.selection.from,to:tiptapInstance.editor.state.selection.to};}
+function applySelectedColor(command,value){if(!tiptapInstance)return;const ed=tiptapInstance.editor;const range=savedColorSelection;if(range&&range.to>range.from){ed.chain().setTextSelection(range).focus()[command](value).run()}else{ed.chain().focus()[command](value).run()}savedColorSelection=null;}
+$("tipTextColor").addEventListener("pointerdown",rememberColorSelection);
+$("tipBackgroundColor").addEventListener("pointerdown",rememberColorSelection);
+$("tipTextColor").addEventListener("input",e=>applySelectedColor("setColor",e.target.value));
+$("tipBackgroundColor").addEventListener("input",e=>applySelectedColor("setBackgroundColor",e.target.value));
+$("tipClearColors").addEventListener("pointerdown",rememberColorSelection);
+$("tipClearColors").addEventListener("click",()=>{if(!tiptapInstance)return;const ed=tiptapInstance.editor;const range=savedColorSelection;if(range&&range.to>range.from)ed.chain().setTextSelection(range).focus().unsetColor().unsetBackgroundColor().run();else ed.chain().focus().unsetColor().unsetBackgroundColor().run();savedColorSelection=null;});
 $("tipCodeLanguage").addEventListener("change",e=>{if(!tiptapInstance)return;const lang=e.target.value||null;if(tiptapInstance.editor.isActive("codeBlock"))tiptapInstance.editor.chain().focus().updateAttributes("codeBlock",{language:lang}).run();else{tiptapInstance.editor.chain().focus().setCodeBlock({language:lang}).run()}});
 $("tipHeading").addEventListener("change",e=>{if(!tiptapInstance)return;const v=e.target.value;const chain=tiptapInstance.editor.chain().focus();if(v==="p")chain.setParagraph().run();else chain.setHeading({level:Number(v.slice(1))}).run()});
 document.querySelectorAll("[data-cmd]").forEach(btn=>btn.addEventListener("click",async()=>{
