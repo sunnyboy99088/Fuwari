@@ -134,6 +134,15 @@ const jsonLd = {
         {!post.data.image && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
       </div>
       {post.data.image && <ImageWrapper id="post-cover" src={post.data.image} basePath="content/posts/" class="mb-8 rounded-xl banner-container onload-animation"/>}
+      <div class="code-theme-global-control">
+        <label for="global-code-theme">全部代码框主题</label>
+        <select id="global-code-theme" class="code-theme-global-select" aria-label="切换全部代码框主题">
+          <option value="github-dark">GitHub Dark</option><option value="github-light">GitHub Light</option>
+          <option value="dracula">Dracula</option><option value="one-dark-pro">One Dark Pro</option>
+          <option value="monokai">Monokai</option><option value="nord">Nord</option>
+          <option value="tokyo-night">Tokyo Night</option><option value="material-theme-darker">Material Darker</option>
+        </select>
+      </div>
       <Markdown class="mb-6 markdown-content onload-animation">
         <Fragment set:html={html} />
       </Markdown>
@@ -148,4 +157,24 @@ const jsonLd = {
       {post.data.prevSlug && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-end gap-4"><div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">{post.data.prevTitle}</div><Icon name="material-symbols:chevron-right-rounded" class="text-[2rem] text-[var(--primary)]"/></div>}
     </a>
   </div>
+
+<script>
+const globalThemePicker = document.getElementById("global-code-theme");
+if (globalThemePicker && !globalThemePicker.dataset.bound) {
+  globalThemePicker.dataset.bound = "1";
+  globalThemePicker.addEventListener("change", () => {
+    document.querySelectorAll<HTMLElement>(".code-theme-switcher").forEach((block) => {
+      block.dataset.codeTheme = globalThemePicker.value;
+      const local = block.querySelector<HTMLSelectElement>(".code-theme-select");
+      if (local) local.value = globalThemePicker.value;
+    });
+  });
+}
+document.addEventListener("change", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLSelectElement) || !target.matches(".code-theme-select")) return;
+  const block = target.closest<HTMLElement>(".code-theme-switcher");
+  if (block) block.dataset.codeTheme = target.value;
+});
+</script>
 </MainGridLayout>
