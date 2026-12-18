@@ -104,6 +104,10 @@ async function ensureTiptap(){
      $("postMarkdown").value=md;
      $("wordCount").textContent=md.replace(/\s/g,"").length+" 字";
    }});
+   tiptapInstance.editor.on("selectionUpdate",({editor})=>{
+     const selection=editor.state.selection;
+     if(!selection.empty)savedColorSelection={from:selection.from,to:selection.to};
+   });
    return tiptapInstance;
  }).catch(e=>{tiptapInitPromise=null;throw e});
  return tiptapInitPromise;
@@ -157,8 +161,8 @@ $("videoCancel").addEventListener("click",closeVideoDialog);
 $("videoDialog").addEventListener("click",e=>{if(e.target===$("videoDialog"))closeVideoDialog()});
 $("videoInsert").addEventListener("click",async()=>{const embed=buildVideoEmbed($("videoInput").value,$("videoWidth").value,$("videoHeight").value);if(!embed){alert("无法识别视频内容。YouTube 请粘贴完整官方 iframe 嵌入代码；Bilibili 可粘贴视频播放页地址或 iframe 代码。");return}try{const frame=new DOMParser().parseFromString(embed,"text/html").querySelector("iframe");const ed=await ensureTiptap();ed.insertVideo({src:frame.getAttribute("src"),title:frame.getAttribute("title")||"视频播放器",width:frame.getAttribute("width")||"960",height:frame.getAttribute("height")||"540"});closeVideoDialog()}catch(e){alert(e.message)}});
 let savedColorSelection=null;
-function rememberColorSelection(){if(!tiptapInstance)return;savedColorSelection={from:tiptapInstance.editor.state.selection.from,to:tiptapInstance.editor.state.selection.to};}
-function applySelectedColor(command,value){if(!tiptapInstance)return;const ed=tiptapInstance.editor;const range=savedColorSelection;if(range&&range.to>range.from){ed.chain().setTextSelection(range).focus()[command](value).run()}else{ed.chain().focus()[command](value).run()}savedColorSelection=null;}
+function rememberColorSelection(){if(!tiptapInstance)return;const selection=tiptapInstance.editor.state.selection;if(!selection.empty)savedColorSelection={from:selection.from,to:selection.to};}
+function applySelectedColor(command,value){if(!tiptapInstance)return;const ed=tiptapInstance.editor;const range=savedColorSelection;if(range&&range.to>range.from){ed.chain().setTextSelection(range)[command](value).run();ed.view.focus()}else{ed.chain().focus()[command](value).run()}savedColorSelection=null;}
 $("tipTextColor").addEventListener("pointerdown",rememberColorSelection);
 $("tipBackgroundColor").addEventListener("pointerdown",rememberColorSelection);
 $("tipTextColor").addEventListener("input",e=>applySelectedColor("setColor",e.target.value));
