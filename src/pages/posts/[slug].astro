@@ -13,6 +13,20 @@ import { profileConfig, siteConfig } from "../../config";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 import { renderDynamicMarkdown } from "../../utils/dynamic-markdown";
 
+function readSessionToken(request: Request) {
+  const raw = request.headers.get("Cookie") || "";
+  return raw.split(";").map(v => v.trim()).find(v => v.startsWith("__Host-fuwari_session="))?.slice("__Host-fuwari_session=".length) || "";
+}
+async function isAdminPreview(request: Request, db: any) {
+  const token = readSessionToken(request);
+  if (!token) return false;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  let binary = ""; for (const byte of digest) binary += String.fromCharCode(byte);
+  const tokenHash = btoa(binary);
+  const row = await db.prepare("SELECT s.admin_id FROM admin_sessions s JOIN admin_users u ON u.id=s.admin_id WHERE s.token_hash=? AND s.expires_at > datetime('now')").bind(tokenHash).first();
+  return !!row;
+}
+
 export const prerender = false;
 
 // CMS 内容每次请求都从 D1 读取，禁止浏览器和边缘缓存旧页面。
@@ -28,7 +42,8 @@ interface PostRow {
   cover_image: string | null;
   category: string | null;
   tags_json: string | null;
-  published_at: string;
+  published_at: string | null;
+  created_at: string;
   updated_at: string;
 }
 
@@ -42,15 +57,17 @@ if (!db) {
 
 // Astro decodes a single dynamic path segment before exposing it in params.
 const slug = Astro.params.slug || "";
+const previewRequested = Astro.url.searchParams.get("preview") === "1";
+const adminPreview = previewRequested && await isAdminPreview(Astro.request, db);
 const entry = await db.prepare(
-  "SELECT id,slug,title,description,content_markdown,cover_image,category,tags_json,published_at,updated_at FROM posts WHERE slug=? AND status='published' AND published_at IS NOT NULL"
-).bind(slug).first<PostRow>();
+  "SELECT id,slug,title,description,content_markdown,cover_image,category,tags_json,published_at,created_at,updated_at FROM posts WHERE slug=? AND ((status='published' AND published_at IS NOT NULL) OR ?=1)"
+).bind(slug, adminPreview ? 1 : 0).first<PostRow>();
 
 if (!entry) {
   return new Response("文章不存在", { status: 404 });
 }
 
-const [previous, next] = await Promise.all([
+const [previous, next] = adminPreview ? [null, null] : await Promise.all([
   db.prepare("SELECT slug,title FROM posts WHERE status='published' AND published_at IS NOT NULL AND datetime(published_at)>datetime(?) ORDER BY datetime(published_at) ASC LIMIT 1").bind(entry.published_at).first<{slug:string;title:string}>(),
   db.prepare("SELECT slug,title FROM posts WHERE status='published' AND published_at IS NOT NULL AND datetime(published_at)<datetime(?) ORDER BY datetime(published_at) DESC LIMIT 1").bind(entry.published_at).first<{slug:string;title:string}>(),
 ]);
@@ -61,7 +78,8 @@ try {
   if (Array.isArray(parsed)) tags = parsed.filter((tag): tag is string => typeof tag === "string");
 } catch {}
 
-const published = new Date(entry.published_at.replace(" ", "T") + (entry.published_at.includes("Z") ? "" : "Z"));
+const publishedRaw = entry.published_at || entry.created_at || entry.updated_at;
+const published = new Date(publishedRaw.replace(" ", "T") + (publishedRaw.includes("Z") ? "" : "Z"));
 const updated = new Date(entry.updated_at.replace(" ", "T") + (entry.updated_at.includes("Z") ? "" : "Z"));
 let html = "";
 let headings: any[] = [];
@@ -110,6 +128,7 @@ const jsonLd = {
 ---
 <MainGridLayout banner={post.data.image} ogImage={post.data.image} title={post.data.title} description={post.data.description} lang={post.data.lang} setOGTypeArticle={true} headings={headings}>
   <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+  {adminPreview && <div class="mb-4 rounded-xl border border-amber-400/40 bg-amber-100/80 px-4 py-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">管理员预览 · 此草稿仅登录管理员可见，尚未正式发布</div>}
   <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
     <div id="post-container" class="card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full">
       <div class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation">
