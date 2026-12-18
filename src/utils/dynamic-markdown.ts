@@ -56,7 +56,7 @@ async function getRuntime() {
           throwOnError: false,
           strict: "ignore",
           trust: false,
-          output: "html",
+          output: "htmlAndMathml",
         });
       } catch {
         return md.utils.escapeHtml(source);
@@ -87,8 +87,13 @@ async function getRuntime() {
       state.pos = end + close.length;
       return true;
     });
-    md.renderer.rules.math_inline = (tokens: any[], index: number) =>
-      '<span class="math-inline">' + katexHtml(tokens[index].content, false) + "</span>";
+    md.renderer.rules.math_inline = (tokens: any[], index: number, _options: any, env: any) => {
+      env.katexFragments ||= [];
+      const fragmentId = env.katexFragments.push(
+        '<span class="math-inline">' + katexHtml(tokens[index].content, false) + "</span>"
+      ) - 1;
+      return '<span data-katex-fragment="' + fragmentId + '"></span>';
+    };
 
     // Display math: $$...$$ (single or multiple lines) and \[...\]
     md.block.ruler.before("fence", "math_block", (state: any, startLine: number, endLine: number, silent: boolean) => {
@@ -118,8 +123,13 @@ async function getRuntime() {
       }
       return false;
     });
-    md.renderer.rules.math_block = (tokens: any[], index: number) =>
-      '<div class="katex-display-container">' + katexHtml(tokens[index].content, true) + "</div>\n";
+    md.renderer.rules.math_block = (tokens: any[], index: number, _options: any, env: any) => {
+      env.katexFragments ||= [];
+      const fragmentId = env.katexFragments.push(
+        '<div class="katex-display-container">' + katexHtml(tokens[index].content, true) + "</div>"
+      ) - 1;
+      return '<div data-katex-fragment="' + fragmentId + '"></div>\n';
+    };
 
     // Fuwari admonitions: :::note, :::tip[custom title], etc.
     md.block.ruler.before("fence", "fuwari_admonition", (state: any, startLine: number, endLine: number, silent: boolean) => {
@@ -286,7 +296,7 @@ export async function renderDynamicMarkdown(source: string) {
     )
     .replace(/src=["']\/\/player\.bilibili\.com/gi, 'src="https://player.bilibili.com');
 
-  const env: { headings?: Heading[]; slugCounts?: Map<string, number> } = {};
+  const env: { headings?: Heading[]; slugCounts?: Map<string, number>; katexFragments?: string[] } = {};
   const tokens = md.parse(normalized, env);
 
   for (const token of tokens) {
@@ -315,8 +325,14 @@ export async function renderDynamicMarkdown(source: string) {
   }
 
   const rendered = md.renderer.render(tokens, md.options, env);
-  const code = sanitizeHtml(rendered, safeHtmlOptions)
+  const sanitized = sanitizeHtml(rendered, safeHtmlOptions)
     .replace(/<iframe\b([^>]*)>/gi, '<div class="video-container"><iframe$1>')
     .replace(/<\/iframe>/gi, "</iframe></div>");
+  // KaTeX HTML is generated from escaped math source; restore it after sanitizing
+  // author-provided Markdown so layout-critical KaTeX styles remain intact.
+  const code = sanitized.replace(
+    /<(?:span|div)\b(?=[^>]*data-katex-fragment="(\d+)")[^>]*>\s*<\/(?:span|div)>/g,
+    (_match: string, id: string) => env.katexFragments?.[Number(id)] || ""
+  );
   return { code, metadata: { headings: env.headings || [] } };
 }
