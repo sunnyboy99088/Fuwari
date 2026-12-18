@@ -11,7 +11,10 @@ const interval = 50;
 <div class="transition flex flex-col rounded-[var(--radius-large)] bg-[var(--card-bg)] py-1 md:py-0 md:bg-transparent md:gap-4 mb-4">
     {page.data.map((entry: any) => (
         <PostCard
-                entry={entry.render ? entry : undefined}\n                excerpt={entry.excerpt || entry.data.description}\n                words={entry.words || 0}\n                minutes={entry.minutes || 1}
+                entry={entry.render ? entry : undefined}
+                excerpt={entry.excerpt || entry.data.description}
+                words={entry.words || 0}
+                minutes={entry.minutes || 1}
                 title={entry.data.title}
                 tags={entry.data.tags}
                 category={entry.data.category}
