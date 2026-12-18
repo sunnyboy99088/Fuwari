@@ -112,7 +112,7 @@ $("addCategory").onclick=()=>addTax("category");$("addTag").onclick=()=>addTax("
 let tiptapInstance=null, tiptapInitPromise=null;
 async function ensureTiptap(){
  if(tiptapInstance)return tiptapInstance;
- if(!tiptapInitPromise)tiptapInitPromise=import("/admin/tiptap-editor.js?v=311d4979").then(({createFuwariEditor})=>{
+ if(!tiptapInitPromise)tiptapInitPromise=import("/admin/tiptap-editor.js?v=githubcardpreview1").then(({createFuwariEditor})=>{
    tiptapInstance=createFuwariEditor({element:$("tiptapEditor"),initialMarkdown:$("postMarkdown").value||"",onUpdate:md=>{
      $("postMarkdown").value=md;
      $("wordCount").textContent=md.replace(/\s/g,"").length+" 字";
@@ -257,7 +257,7 @@ document.querySelectorAll("[data-cmd]").forEach(btn=>btn.addEventListener("click
  else if(cmd==="bullet")chain.toggleBulletList().run();else if(cmd==="ordered")chain.toggleOrderedList().run();else if(cmd==="blockquote")chain.toggleBlockquote().run();else if(cmd==="inlineCode")chain.toggleCode().run();else if(cmd==="code")chain.toggleCodeBlock().run();
  else if(cmd==="table")chain.insertTable({rows:3,cols:3,withHeaderRow:true}).run();
  else if(cmd==="link"){const href=prompt("请输入链接地址","https://");if(href)chain.extendMarkRange("link").setLink({href}).run()}
- else if(cmd==="githubCard"){const repo=prompt("请输入 GitHub 仓库地址（格式：owner/repo）","saicaca/fuwari");if(repo!==null){const value=repo.trim().replace(/^https?:\/\/github\.com\//i,"").replace(/\.git$/i,"").replace(/^\/+|\/+$/g,"");if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value)){alert("仓库格式不正确，请输入 owner/repo，例如 saicaca/fuwari");}else{chain.insertContent({type:"paragraph",content:[{type:"text",text:'::github{repo="'+value+'"}'}]}).run();}}}
+ else if(cmd==="githubCard"){const repo=prompt("请输入 GitHub 仓库地址（格式：owner/repo）","saicaca/fuwari");if(repo!==null){const value=repo.trim().replace(/^https?:\/\/github\.com\//i,"").replace(/\.git$/i,"").replace(/^\/+|\/+$/g,"");if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value)){alert("仓库格式不正确，请输入 owner/repo，例如 saicaca/fuwari");}else{ed.insertGithubCard(value);}}}
  else if(cmd==="admonition"){const kind=await chooseAdmonitionKind();if(kind)ed.insertAdmonition(kind)}
  else if(cmd==="math"){const latex=prompt("输入 LaTeX 公式","E=mc^2");if(latex)chain.insertContent({type:"inlineMath",attrs:{latex}}).run()}
  else if(cmd==="video"){openVideoDialog()}

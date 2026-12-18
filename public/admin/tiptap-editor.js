@@ -197,6 +197,42 @@ const Video = Node.create({
   parseMarkdown(token) { return { type: "fuwariVideo", attrs: { src: token.src, title: token.title, width: token.width, height: token.height } }; },
   renderMarkdown(node) { const a = node.attrs; return '<iframe src="' + a.src + '" title="' + safeText(a.title) + '" width="' + a.width + '" height="' + a.height + '" loading="lazy" allowfullscreen></iframe>'; },
 });
+
+const GithubRepoCard = Node.create({
+  name: "githubRepoCard", group: "block", atom: true, selectable: true,
+  addAttributes() { return { repo: { default: "saicaca/fuwari" } }; },
+  parseHTML() { return [{ tag: "div[data-github-repo-card]", getAttrs: el => ({ repo: el.getAttribute("data-repo") || "" }) }]; },
+  renderHTML({ node }) { return ["div", { "data-github-repo-card": "", "data-repo": node.attrs.repo }, node.attrs.repo]; },
+  addNodeView() {
+    return ({ node }) => {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "display:flex;gap:12px;padding:14px 16px;border:1px solid #dbe2ea;border-radius:12px;background:#fff;color:#1f2937;max-width:680px";
+      const icon = document.createElement("span"); icon.textContent = "⑂"; icon.style.cssText = "font-size:25px;color:#64748b";
+      const body = document.createElement("div"); body.style.cssText = "min-width:0;flex:1";
+      const link = document.createElement("a"); link.textContent = node.attrs.repo; link.href = "https://github.com/" + node.attrs.repo; link.target = "_blank"; link.rel = "noopener noreferrer"; link.style.cssText = "font-weight:700;color:#0969da;text-decoration:none";
+      const desc = document.createElement("div"); desc.textContent = "正在加载仓库信息…"; desc.style.cssText = "font-size:13px;color:#57606a;margin-top:6px";
+      const stats = document.createElement("div"); stats.style.cssText = "display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#57606a;margin-top:9px";
+      body.append(link, desc, stats); wrap.append(icon, body);
+      fetch("https://api.github.com/repos/" + node.attrs.repo, {headers:{Accept:"application/vnd.github+json"}})
+        .then(r => { if (!r.ok) throw Error("unavailable"); return r.json(); })
+        .then(d => {
+          link.textContent = d.full_name || node.attrs.repo;
+          desc.textContent = d.description || "暂无仓库描述";
+          const values = ["★ " + (d.stargazers_count || 0).toLocaleString(), "⑂ " + (d.forks_count || 0).toLocaleString(), d.language || "未指定语言", d.license?.spdx_id].filter(Boolean);
+          stats.replaceChildren(...values.map(v => { const e=document.createElement("span"); e.textContent=v; return e; }));
+        }).catch(() => { desc.textContent = "暂时无法获取仓库信息，发布后仍会显示仓库卡片。"; });
+      return {dom:wrap, update(updated) { return updated.type.name === "githubRepoCard" && updated.attrs.repo === node.attrs.repo; }};
+    };
+  },
+  markdownTokenizer: {
+    name: "githubRepoCard", level: "block",
+    start: src => { const i=src.indexOf("::github{"); return i < 0 ? undefined : i; },
+    tokenize(src) { const m=src.match(/^::github\{repo=["']([^"']+)["']\}(?:\n|$)/); return m ? {type:"githubRepoCard",raw:m[0],repo:m[1]} : undefined; }
+  },
+  parseMarkdown(token) { return {type:"githubRepoCard",attrs:{repo:token.repo || ""}}; },
+  renderMarkdown(node) { return '::github{repo="' + String(node.attrs.repo || "").replace(/["\\]/g,"") + '"}'; }
+});
+
 const InlineMath = Node.create({
   name: "inlineMath", group: "inline", inline: true, atom: true,
   addAttributes() { return { latex: { default: "" } }; },
@@ -230,7 +266,7 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
       Link.configure({ openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] }),
       Image.configure({ inline: false, allowBase64: false }),
       Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
-      HtmlSourceBlock, Admonition, MathBlock, InlineMath, Video, Markdown.configure({ markedOptions: { gfm: true, breaks: false } }),
+      HtmlSourceBlock, Admonition, MathBlock, InlineMath, Video, GithubRepoCard, Markdown.configure({ markedOptions: { gfm: true, breaks: false } }),
     ],
     content: initialMarkdown,
     contentType: "markdown",
@@ -268,6 +304,11 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
       return editor.chain().insertContentAt({ from: start, to: end }, { type: "htmlSourceBlock", attrs: { html: String(html || "") } }).run();
     },
     updateHtmlBlockAt(pos, html) { const node = editor.state.doc.nodeAt(Number(pos)); if (!node || node.type.name !== "htmlSourceBlock") return false; return editor.commands.command(({ tr }) => { tr.setNodeMarkup(Number(pos), undefined, { ...node.attrs, html: String(html || "") }); return true; }); },
+    insertGithubCard(repo) {
+      const value = String(repo || "").trim();
+      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value)) throw new Error("仓库格式不正确");
+      return editor.chain().focus().insertContent({ type: "githubRepoCard", attrs: { repo: value } }).run();
+    },
     insertVideo(attrs) {
       if (!validateVideoUrl(attrs?.src)) throw new Error("仅支持安全的 YouTube / Bilibili 播放器地址");
       editor.chain().focus().insertContent({ type: "fuwariVideo", attrs }).run();
