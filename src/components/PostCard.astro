@@ -10,7 +10,10 @@ import PostMetadata from "./PostMeta.astro";
 
 interface Props {
 	class?: string;
-	entry?: CollectionEntry<"posts">;\n\texcerpt?: string;\n\twords?: number;\n\tminutes?: number;
+	entry?: CollectionEntry<"posts">;
+\texcerpt?: string;
+\twords?: number;
+\tminutes?: number;
 	title: string;
 	url: string;
 	published: Date;
@@ -24,6 +27,9 @@ interface Props {
 }
 const {
 	entry,
+	excerpt = "",
+	words = 0,
+	minutes = 1,
 	title,
 	url,
 	published,
@@ -40,7 +46,8 @@ const hasCover = image !== undefined && image !== null && image !== "";
 
 const coverWidth = "28%";
 
-const rendered = entry?.render ? await entry.render() : null;\nconst remarkPluginFrontmatter = rendered?.remarkPluginFrontmatter ?? { excerpt, words, minutes };
+const rendered = entry?.render ? await entry.render() : null;
+const remarkPluginFrontmatter = rendered?.remarkPluginFrontmatter ?? { excerpt, words, minutes };
 ---
 <div class:list={["card-base flex flex-col-reverse md:flex-col w-full rounded-[var(--radius-large)] overflow-hidden relative", className]} style={style}>
     <div class:list={["pl-6 md:pl-9 pr-6 md:pr-2 pt-6 md:pt-7 pb-6 relative", {"w-full md:w-[calc(100%_-_52px_-_12px)]": !hasCover, "w-full md:w-[calc(100%_-_var(--coverWidth)_-_12px)]": hasCover}]}>
