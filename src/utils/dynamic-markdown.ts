@@ -397,7 +397,7 @@ export async function renderDynamicMarkdown(source: string) {
     )
     .replace(/src=["']\/\/player\.bilibili\.com/gi, 'src="https://player.bilibili.com');
 
-  const env: { headings?: Heading[]; slugCounts?: Map<string, number>; katexFragments?: string[]; expressiveCss?: string } = {};
+  const env: { headings?: Heading[]; slugCounts?: Map<string, number>; katexFragments?: string[]; expressiveCss?: string[] } = {};
   const tokens = md.parse(normalized, env);
 
   const fallbackFence = (token: any) => {
@@ -422,7 +422,7 @@ export async function renderDynamicMarkdown(source: string) {
     const token = tokens[index];
     if (token.type !== "fence") continue;
     const renderedCode = await renderExpressiveCode(token, fallbackFence);
-    if (renderedCode.css) env.expressiveCss = renderedCode.css;
+    if (renderedCode.css) (env.expressiveCss ||= []).push(renderedCode.css);
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
@@ -441,8 +441,8 @@ export async function renderDynamicMarkdown(source: string) {
     /<(?:span|div)\b(?=[^>]*data-katex-fragment="(\d+)")[^>]*>\s*<\/(?:span|div)>/g,
     (_match: string, id: string) => env.katexFragments?.[Number(id)] || ""
   );
-  const codeWithStyles = env.expressiveCss
-    ? code + '<style data-expressive-code-styles>' + env.expressiveCss + '</style>'
+  const codeWithStyles = env.expressiveCss?.length
+    ? code + '<style data-expressive-code-styles>' + [...new Set(env.expressiveCss)].join('\\n') + '</style>'
     : code;
   return { code: codeWithStyles, metadata: { headings: env.headings || [] } };
 }
