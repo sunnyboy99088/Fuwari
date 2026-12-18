@@ -3,10 +3,38 @@ import StarterKit from "https://esm.sh/@tiptap/starter-kit@3.24.0";
 import Underline from "https://esm.sh/@tiptap/extension-underline@3.24.0";
 import Link from "https://esm.sh/@tiptap/extension-link@3.24.0";
 import Image from "https://esm.sh/@tiptap/extension-image@3.24.0";
+import CodeBlock from "https://esm.sh/@tiptap/extension-code-block@3.24.0";
 import { Table, TableRow, TableHeader, TableCell } from "https://esm.sh/@tiptap/extension-table@3.24.0";
 import { Markdown } from "https://esm.sh/@tiptap/markdown@3.24.0";
 
 const ADMONITIONS = ["note", "tip", "important", "warning", "caution"];
+const FencedCodeBlock = CodeBlock.extend({
+  addAttributes() { return { ...this.parent?.(), meta: { default: "" } }; },
+  renderHTML({ node, HTMLAttributes }) {
+    return ["pre", { ...HTMLAttributes, "data-code-meta": node.attrs.meta || "" }, ["code", { class: node.attrs.language ? "language-" + node.attrs.language : "" }, 0]];
+  },
+  markdownTokenizer: {
+    name: "codeBlock", level: "block",
+    start: src => { const i = src.indexOf("```"); const j = src.indexOf("~~~"); return i < 0 ? j : j < 0 ? i : Math.min(i, j); },
+    tokenize(src) {
+      const m = src.match(/^(```+|~~~+)([^\n]*)\n([\s\S]*?)\n\1(?:\n|$)/);
+      if (!m) return undefined;
+      const info = m[2].trim();
+      const lang = (info.match(/^([^\s{]+)/) || [])[1] || "";
+      const meta = info.slice(lang.length).trim();
+      return { type: "codeBlock", raw: m[0], lang, meta, text: m[3] };
+    },
+  },
+  parseMarkdown(token) {
+    return { type: this.name, attrs: { language: token.lang || null, meta: token.meta || "" }, content: token.text ? [{ type: "text", text: token.text }] : [] };
+  },
+  renderMarkdown(node) {
+    const lang = node.attrs.language || "";
+    const meta = node.attrs.meta || "";
+    const code = (node.content || []).map(child => child.text || "").join("");
+    return "```" + lang + (meta ? " " + meta : "") + "\n" + code + "\n```";
+  },
+});
 const safeText = (value) => String(value ?? "").replace(/[<>]/g, "");
 const Admonition = Node.create({
   name: "fuwariAdmonition", group: "block", content: "block+",
@@ -69,7 +97,8 @@ export function createFuwariEditor({ element, initialMarkdown = "", onUpdate, on
   const editor = new Editor({
     element,
     extensions: [
-      StarterKit.configure({ link: false, underline: false }),
+      StarterKit.configure({ link: false, underline: false, codeBlock: false }),
+      FencedCodeBlock,
       Underline,
       Link.configure({ openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] }),
       Image.configure({ inline: false, allowBase64: false }),
