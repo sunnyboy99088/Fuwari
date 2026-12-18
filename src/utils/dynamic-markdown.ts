@@ -60,7 +60,7 @@ async function getRuntime() {
       }
     };
 
-    // Inline math: $...$ and \\(...\\)
+    // Inline math: $...$ and \( ... \)
     md.inline.ruler.before("escape", "math_inline", (state: any, silent: boolean) => {
       const start = state.pos;
       const source = state.src;
@@ -75,7 +75,7 @@ async function getRuntime() {
         contentStart = start + 1;
       }
       const end = source.indexOf(close, contentStart);
-      if (end < 0 || end === contentStart || /\\s/.test(source[contentStart]) || /\\s/.test(source[end - 1])) return false;
+      if (end < 0 || end === contentStart || /\s/.test(source[contentStart]) || /\s/.test(source[end - 1])) return false;
       if (!silent) {
         const token = state.push("math_inline", "span", 0);
         token.content = source.slice(contentStart, end);
@@ -87,10 +87,10 @@ async function getRuntime() {
     md.renderer.rules.math_inline = (tokens: any[], index: number) =>
       '<span class="math-inline">' + katexHtml(tokens[index].content, false) + "</span>";
 
-    // Display math: $$...$$, including single-line formulas, and \\[...\\]
+    // Display math: $$...$$ (single or multiple lines) and \[...\]
     md.block.ruler.before("fence", "math_block", (state: any, startLine: number, endLine: number, silent: boolean) => {
       const first = state.getLines(startLine, startLine + 1, 0, false).trim();
-      const single = first.match(/^\\$\\$(.+)\\$\\$$/);
+      const single = first.match(/^\$\$(.+)\$\$$/);
       if (single) {
         if (silent) return true;
         const token = state.push("math_block", "div", 0);
@@ -100,7 +100,7 @@ async function getRuntime() {
         state.line = startLine + 1;
         return true;
       }
-      const close = first === "$$" ? "$$" : first === "\\\\[" ? "\\\\]" : "";
+      const close = first === "$$" ? "$$" : first === "\\[" ? "\\]" : "";
       if (!close) return false;
       for (let line = startLine + 1; line < endLine; line++) {
         if (state.getLines(line, line + 1, 0, false).trim() === close) {
@@ -116,12 +116,12 @@ async function getRuntime() {
       return false;
     });
     md.renderer.rules.math_block = (tokens: any[], index: number) =>
-      '<div class="katex-display-container">' + katexHtml(tokens[index].content, true) + "</div>\\n";
+      '<div class="katex-display-container">' + katexHtml(tokens[index].content, true) + "</div>\n";
 
-    // Fuwari admonitions: :::note, :::tip[custom title], and related types.
+    // Fuwari admonitions: :::note, :::tip[custom title], etc.
     md.block.ruler.before("fence", "fuwari_admonition", (state: any, startLine: number, endLine: number, silent: boolean) => {
       const first = state.getLines(startLine, startLine + 1, 0, false).trim();
-      const match = first.match(/^:::(note|tip|important|warning|caution)(?:\\[([^\\]]*)\\]|\\{title=["']([^"']+)["']\\})?\\s*$/i);
+      const match = first.match(/^:::(note|tip|important|warning|caution)(?:\[([^\]]*)\]|\{title=["']([^"']+)["']\})?\s*$/i);
       if (!match) return false;
       for (let line = startLine + 1; line < endLine; line++) {
         if (state.getLines(line, line + 1, 0, false).trim() === ":::") {
@@ -132,7 +132,7 @@ async function getRuntime() {
           const token = state.push("html_block", "", 0);
           token.block = true;
           token.content = '<blockquote class="admonition bdm-' + kind + '"><span class="bdm-title">' +
-            md.utils.escapeHtml(title) + "</span>" + body + "</blockquote>\\n";
+            md.utils.escapeHtml(title) + "</span>" + body + "</blockquote>\n";
           token.map = [startLine, line + 1];
           state.line = line + 1;
           return true;
@@ -141,23 +141,37 @@ async function getRuntime() {
       return false;
     });
 
+    // :spoiler[hidden text]
+    md.inline.ruler.before("emphasis", "fuwari_spoiler", (state: any, silent: boolean) => {
+      const start = state.pos;
+      if (!state.src.startsWith(":spoiler[", start)) return false;
+      const end = state.src.indexOf("]", start + 9);
+      if (end < 0) return false;
+      if (!silent) {
+        const token = state.push("html_inline", "", 0);
+        token.content = "<spoiler>" + md.utils.escapeHtml(state.src.slice(start + 9, end)) + "</spoiler>";
+      }
+      state.pos = end + 1;
+      return true;
+    });
+
     // Fallback for fenced code blocks nested inside admonitions.
     md.renderer.rules.fence = (tokens: any[], index: number) => {
       const token = tokens[index];
-      const lang = token.info.trim().split(/\\s+/)[0] || "text";
+      const lang = token.info.trim().split(/\s+/)[0] || "text";
       return '<div class="expressive-code"><figure class="frame"><div class="code-header"><span data-language="' +
         md.utils.escapeHtml(lang) + '">' + md.utils.escapeHtml(lang) +
         '</span></div><pre><code class="language-' + md.utils.escapeHtml(lang) + '">' +
-        md.utils.escapeHtml(token.content) + "</code></pre></figure></div>\\n";
+        md.utils.escapeHtml(token.content) + "</code></pre></figure></div>\n";
     };
 
     md.renderer.rules.heading_open = (tokens: any[], index: number, options: any, env: any, self: any) => {
       const token = tokens[index];
       const headingText = tokens[index + 1]?.content || "";
       const base = headingText.toLowerCase().normalize("NFKC").trim()
-        .replace(/[`*_~]/g, "")
-        .replace(/[^\\p{L}\\p{N}\\s-]/gu, "")
-        .replace(/\\s+/g, "-").replace(/-+/g, "-") || "section";
+        .replace(/[\x60*_~]/g, "")
+        .replace(/[^\p{L}\p{N}\s-]/gu, "")
+        .replace(/\s+/g, "-").replace(/-+/g, "-") || "section";
       env.slugCounts ||= new Map<string, number>();
       const count = env.slugCounts.get(base) || 0;
       env.slugCounts.set(base, count + 1);
@@ -170,7 +184,7 @@ async function getRuntime() {
     md.renderer.rules.link_open = (tokens: any[], index: number, options: any, env: any, self: any) => {
       const token = tokens[index];
       const href = token.attrGet("href") || "";
-      if (/^https?:\\/\\//i.test(href)) {
+      if (/^https?:\/\//i.test(href)) {
         token.attrSet("target", "_blank");
         token.attrSet("rel", "noopener noreferrer");
       }
@@ -201,15 +215,15 @@ async function getRuntime() {
       allowedSchemes: ["http", "https", "mailto", "tel", "data"],
       allowedStyles: {
         "*": {
-          color: [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\\([\\d\\s,.%]+\\)$/, /^[a-zA-Z]+$/],
-          "background-color": [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\\([\\d\\s,.%]+\\)$/, /^[a-zA-Z]+$/],
-          "font-weight": [/^[\\w\\s-]+$/],
-          "font-style": [/^[\\w\\s-]+$/],
-          "text-decoration": [/^[\\w\\s-]+$/],
-          opacity: [/^[\\d.]+$/],
-          width: [/^[\\d.%]+$/],
-          height: [/^[\\d.%]+$/],
-          "vertical-align": [/^[\\w\\s-]+$/],
+          color: [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\([\d\s,.%]+\)$/, /^[a-zA-Z]+$/],
+          "background-color": [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\([\d\s,.%]+\)$/, /^[a-zA-Z]+$/],
+          "font-weight": /^[\w\s-]+$/,
+          "font-style": /^[\w\s-]+$/,
+          "text-decoration": /^[\w\s-]+$/,
+          opacity: /^[\d.]+$/,
+          width: /^[\d.%]+$/,
+          height: /^[\d.%]+$/,
+          "vertical-align": /^[\w\s-]+$/,
         },
       },
       disallowedTagsMode: "discard",
@@ -223,19 +237,21 @@ async function getRuntime() {
 export async function renderDynamicMarkdown(source: string) {
   const { md, highlighter, aliases, supportedLanguages, sanitizeHtml, safeHtmlOptions } = await getRuntime();
   // Convert GitHub-style alerts to the same Fuwari admonition blocks.
-  const normalized = (source || "").replace(
-    /^> \\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\]\\s*\\r?\\n((?:>.*(?:\\r?\\n|$))*)/gim,
-    (_all: string, type: string, body: string) =>
-      "::: " + type.toLowerCase() + "\\n" +
-      body.split(/\\r?\\n/).map((line: string) => line.replace(/^>\\s?/, "")).join("\\n") + "\\n:::\\n"
-  ).replace(/:::\\s+(note|tip|important|warning|caution)/gi, "::: $1");
+  const normalized = (source || "")
+    .replace(
+      /^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*\r?\n((?:>.*(?:\r?\n|$))*)/gim,
+      (_all: string, type: string, body: string) =>
+        ":::" + type.toLowerCase() + "\n" +
+        body.split(/\r?\n/).map((line: string) => line.replace(/^>\s?/, "")).join("\n") + "\n:::\n"
+    )
+    .replace(/src=["']\/\/player\.bilibili\.com/gi, 'src="https://player.bilibili.com');
 
   const env: { headings?: Heading[]; slugCounts?: Map<string, number> } = {};
   const tokens = md.parse(normalized, env);
 
   for (const token of tokens) {
     if (token.type !== "fence") continue;
-    const rawLanguage = token.info.trim().split(/\\s+/)[0].toLowerCase();
+    const rawLanguage = token.info.trim().split(/\s+/)[0].toLowerCase();
     const language = aliases[rawLanguage] || rawLanguage || "text";
     let highlighted: string;
     try {
@@ -253,14 +269,14 @@ export async function renderDynamicMarkdown(source: string) {
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
-    token.content = html + "\\n";
+    token.content = html + "\n";
     token.info = "";
     token.block = true;
   }
 
   const rendered = md.renderer.render(tokens, md.options, env);
   const code = sanitizeHtml(rendered, safeHtmlOptions)
-    .replace(/<iframe\\b([^>]*)>/gi, '<div class="video-container"><iframe$1>')
-    .replace(/<\\/iframe>/gi, "</iframe></div>");
+    .replace(/<iframe\b([^>]*)>/gi, '<div class="video-container"><iframe$1>')
+    .replace(/<\/iframe>/gi, "</iframe></div>");
   return { code, metadata: { headings: env.headings || [] } };
 }
