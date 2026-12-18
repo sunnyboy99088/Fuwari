@@ -36,6 +36,8 @@ async function getRuntime() {
     const aliases: Record<string, string> = {
       js: "javascript", ts: "typescript", sh: "shellscript", bash: "shellscript", shell: "shellscript", dockerfile: "docker",
       yml: "yaml", md: "markdown", ps: "powershell", ps1: "powershell",
+      // Common unified-diff / Git patch fence labels all use Shiki's diff grammar.
+      patch: "diff", udiff: "diff", git: "diff", gitdiff: "diff",
       txt: "text", plaintext: "text", shellsession: "shellscript", ansi: "text",
     };
 
@@ -356,9 +358,16 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
   const separator = info.search(/\s/);
   const rawLanguage = separator < 0 ? info : info.slice(0, separator);
   const meta = separator < 0 ? "" : info.slice(separator).trim();
+  const languageAliases: Record<string, string> = {
+    patch: "diff",
+    udiff: "diff",
+    git: "diff",
+    gitdiff: "diff",
+  };
+  const normalizedLanguage = rawLanguage.toLowerCase() || "text";
   const initial = {
     code: String(token.content || ""),
-    language: rawLanguage.toLowerCase() || "text",
+    language: languageAliases[normalizedLanguage] || normalizedLanguage,
     meta,
     locale: "zh-CN",
   };
