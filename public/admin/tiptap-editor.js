@@ -74,7 +74,7 @@ const HtmlSourceBlock = Node.create({
   parseMarkdown(token) { return { type: "htmlSourceBlock", attrs: { html: token.html || "" } }; },
   renderMarkdown(node) { return ":::html\n" + String(node.attrs.html || "") + "\n:::"; },
 });
-\nconst FencedCodeBlock = CodeBlock.extend({
+const FencedCodeBlock = CodeBlock.extend({
   addAttributes() { return { ...this.parent?.(), meta: { default: "" } }; },
   addNodeView() {
     return ({ node, view, getPos }) => {
