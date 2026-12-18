@@ -42,3 +42,45 @@ document.addEventListener("click", function (e: MouseEvent) {
     }
 });
 </script>
+
+<script>
+class GithubRepoCard extends HTMLElement {
+  connectedCallback() {
+    if (this.dataset.loaded === "true") return;
+    this.dataset.loaded = "true";
+    const repo = this.dataset.repo || "";
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+      this.classList.add("fetch-error");
+      return;
+    }
+    fetch("https://api.github.com/repos/" + repo, { referrerPolicy: "no-referrer" })
+      .then((response) => {
+        if (!response.ok) throw new Error("GitHub API request failed");
+        return response.json();
+      })
+      .then((data) => {
+        const setText = (name, value) => {
+          const node = this.querySelector('[data-role="' + name + '"]');
+          if (node) node.textContent = value == null || value === "" ? "暂无" : String(value);
+        };
+        setText("description", (data.description || "暂无仓库描述").replace(/:[a-zA-Z0-9_]+:/g, ""));
+        setText("stars", new Intl.NumberFormat("zh-CN", { notation: "compact" }).format(data.stargazers_count) + " Stars");
+        setText("forks", new Intl.NumberFormat("zh-CN", { notation: "compact" }).format(data.forks) + " Forks");
+        setText("license", data.license?.spdx_id || "No license");
+        setText("language", data.language || "Other");
+        const avatar = this.querySelector('[data-role="avatar"]');
+        if (avatar && data.owner?.avatar_url) avatar.style.backgroundImage = 'url("' + data.owner.avatar_url + '")';
+        this.classList.remove("fetch-waiting");
+      })
+      .catch(() => {
+        this.classList.remove("fetch-waiting");
+        this.classList.add("fetch-error");
+        const description = this.querySelector('[data-role="description"]');
+        if (description) description.textContent = "GitHub 仓库信息暂时无法获取";
+      });
+  }
+}
+if (!customElements.get("github-repo-card")) {
+  customElements.define("github-repo-card", GithubRepoCard);
+}
+</script>
