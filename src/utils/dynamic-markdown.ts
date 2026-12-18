@@ -255,7 +255,7 @@ async function getRuntime() {
         "maction", "none", "mprescripts",
       ],
       allowedAttributes: {
-        "*": ["class", "id", "style", "title", "role", "aria-label", "aria-hidden", "data-*",
+        "*": ["class", "id", "style", "title", "role", "aria-label", "aria-hidden", "hidden", "data-*",
           "xmlns", "viewBox", "d", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "display", "mathvariant", "stretchy", "fence", "separator", "accent",
           "largeop", "movablelimits", "form", "notation", "encoding", "scriptlevel",
           "displaystyle", "columnalign", "rowspacing", "columnspacing", "rowspan",
