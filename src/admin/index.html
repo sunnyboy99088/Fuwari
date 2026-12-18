@@ -87,9 +87,7 @@ async function addTax(type){const input=$(type==="category"?"newCategory":"newTa
 $("addCategory").onclick=()=>addTax("category");$("addTag").onclick=()=>addTax("tag");$("newCategory").onkeydown=e=>{if(e.key==="Enter")addTax("category")};$("newTag").onkeydown=e=>{if(e.key==="Enter")addTax("tag")};
 
 let wangEditorInstance=null,wangToolbarInstance=null,composerMode="markdown",composerReady=false,composerSync=false;
-const advancedMarkdownPattern=/(^|
-)\s*```[\s\S]*?```|(^|
-):::(note|tip|important|warning|caution)\b|\$\$[\s\S]*?\$\$|<iframe\b|\{\s*\d+(?:\s*,\s*\d+|\s*-\s*\d+)*\s*\}|\b(?:mark|ins|del)=\{/i;
+const advancedMarkdownPattern=/(^|\r?\n)\s*\x60\x60\x60[\s\S]*?\x60\x60\x60|(^|\r?\n):::(note|tip|important|warning|caution)\b|\$\$[\s\S]*?\$\$|<iframe\b|\{\s*\d+(?:\s*,\s*\d+|\s*-\s*\d+)*\s*\}|\b(?:mark|ins|del)=\{/i;
 function setComposerMode(mode){
  composerMode=mode;const shell=$("wechatEditorShell");shell.classList.toggle("visual-mode",mode==="visual");shell.classList.toggle("source-mode",mode==="markdown");
  $("visualModeBtn").classList.toggle("active",mode==="visual");$("markdownModeBtn").classList.toggle("active",mode==="markdown");
