@@ -1,0 +1,52 @@
+---
+import { Code } from "astro-expressive-code/components";
+import type { MarkerDefinition } from "@expressive-code/plugin-text-markers";
+
+interface Props {
+  code: string;
+  lang?: string;
+  meta?: string;
+  locale?: string;
+  title?: string;
+  frame?: "auto" | "code" | "terminal" | "none";
+  mark?: MarkerDefinition | MarkerDefinition[];
+  ins?: MarkerDefinition | MarkerDefinition[];
+  del?: MarkerDefinition | MarkerDefinition[];
+  class?: string;
+  wrap?: boolean;
+  preserveIndent?: boolean;
+  hangingIndent?: number;
+}
+
+const {
+  code,
+  lang = "text",
+  meta,
+  locale,
+  title,
+  frame = "auto",
+  mark,
+  ins,
+  del,
+  class: className,
+  wrap = true,
+  preserveIndent = true,
+  hangingIndent = 0,
+} = Astro.props;
+---
+
+<Code
+  code={code}
+  lang={lang}
+  meta={meta}
+  locale={locale}
+  title={title}
+  frame={frame}
+  mark={mark}
+  ins={ins}
+  del={del}
+  class={className}
+  wrap={wrap}
+  preserveIndent={preserveIndent}
+  hangingIndent={hangingIndent}
+/>
