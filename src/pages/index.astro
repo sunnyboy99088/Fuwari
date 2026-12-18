@@ -13,11 +13,53 @@ interface PostRow {
   slug: string;
   title: string;
   description: string;
+  content_markdown: string;
   cover_image: string;
   category: string;
   tags_json: string;
   published_at: string;
   updated_at: string;
+}
+
+// Automatically derive a card thumbnail from the first embedded video.
+// An explicitly configured article cover always takes precedence.
+async function getVideoCover(content: string): Promise<string> {
+  const source = String(content || "");
+  const videoTag = source.match(/<video\b[^>]*>/i)?.[0] || "";
+  const poster = videoTag.match(/\bposter\s*=\s*["']([^"']+)["']/i)?.[1];
+  if (poster && /^https?:\/\//i.test(poster)) return poster;
+
+  const iframe = source.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/i)?.[1];
+  const candidate = iframe || source.match(/https?:\/\/[^\s"'<>]+/i)?.[0] || "";
+  if (!candidate) return "";
+  try {
+    const url = new URL(candidate.replace(/&amp;/g, "&"));
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (host === "youtube.com" || host === "youtube-nocookie.com" || host === "m.youtube.com") {
+      const id = url.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{6,})/)?.[1]
+        || (url.pathname === "/watch" ? url.searchParams.get("v") : null);
+      return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : "";
+    }
+    if (host === "youtu.be") {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : "";
+    }
+    if (host === "player.bilibili.com" || host === "bilibili.com" || host.endsWith(".bilibili.com")) {
+      const bvid = url.searchParams.get("bvid") || url.pathname.match(/\/video\/(BV[\w]+)/i)?.[1];
+      if (!bvid) return "";
+      try {
+        const response = await fetch(`https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`, {
+          headers: { "user-agent": "Mozilla/5.0" },
+          signal: AbortSignal.timeout(2500),
+        });
+        if (response.ok) {
+          const payload = await response.json() as { data?: { pic?: string } };
+          if (payload.data?.pic && /^https:\/\//i.test(payload.data.pic)) return payload.data.pic;
+        }
+      } catch {}
+    }
+  } catch {}
+  return "";
 }
 
 const runtime = (Astro.locals as any).runtime;
@@ -41,7 +83,7 @@ if (currentPage > lastPage) {
 }
 
 const rows = await db.prepare(
-  "SELECT slug, title, description, cover_image, category, tags_json, published_at, updated_at FROM posts WHERE status = 'published' AND published_at IS NOT NULL ORDER BY datetime(published_at) DESC, datetime(updated_at) DESC LIMIT ? OFFSET ?"
+  "SELECT slug, title, description, content_markdown, cover_image, category, tags_json, published_at, updated_at FROM posts WHERE status = 'published' AND published_at IS NOT NULL ORDER BY datetime(published_at) DESC, datetime(updated_at) DESC LIMIT ? OFFSET ?"
 ).bind(PAGE_SIZE, (currentPage - 1) * PAGE_SIZE).all<PostRow>();
 
 const data = (rows.results ?? []).map((row) => {
@@ -67,6 +109,10 @@ const data = (rows.results ?? []).map((row) => {
     excerpt: row.description || "",
   };
 });
+
+await Promise.all(data.map(async (item, index) => {
+  if (!item.data.image) item.data.image = await getVideoCover(rows.results?.[index]?.content_markdown || "");
+}));
 
 const page = {
   currentPage,
