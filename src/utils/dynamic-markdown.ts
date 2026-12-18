@@ -1,3 +1,5 @@
+import { codeLanguageAliases } from "../config/code-languages";
+
 interface Heading {
   depth: number;
   slug: string;
@@ -23,24 +25,23 @@ async function getRuntime() {
     const bundledLanguages = shikiModule.bundledLanguages || {};
     const createJavaScriptRegexEngine = jsEngineModule.createJavaScriptRegexEngine;
 
-    const desiredLanguages = [
-      "astro", "shellscript", "css", "diff", "docker", "html", "ini",
-      "javascript", "json", "jsx", "markdown", "python", "sql",
-      "toml", "typescript", "tsx", "xml", "yaml", "powershell",
-    ];
-    const supportedLanguages = desiredLanguages.filter((language) => Boolean(bundledLanguages[language]));
-    const languageLoaders = supportedLanguages.map((language) => bundledLanguages[language]);
-    const aliases: Record<string, string> = {
-      js: "javascript", ts: "typescript", sh: "shellscript", bash: "shellscript", shell: "shellscript", dockerfile: "docker",
-      yml: "yaml", md: "markdown", ps: "powershell", ps1: "powershell",
-      txt: "text", plaintext: "text", shellsession: "shellscript", ansi: "text",
-    };
-
+    // Create the highlighter without eagerly loading every grammar. The full
+    // Shiki language catalog is available and each grammar is loaded on demand.
+    const supportedLanguages = new Set(Object.keys(bundledLanguages));
     const highlighter = await createHighlighter({
       themes: ["github-dark"],
-      langs: languageLoaders,
+      langs: [],
       engine: createJavaScriptRegexEngine(),
     });
+    const loadedLanguagePromises = new Map<string, Promise<void>>();
+    const normalizeLanguage = (raw: string) => codeLanguageAliases[raw.toLowerCase()] || raw.toLowerCase() || "text";
+    const ensureLanguageLoaded = async (language: string) => {
+      if (!supportedLanguages.has(language) || language === "text" || language === "ansi") return;
+      if (!loadedLanguagePromises.has(language)) {
+        loadedLanguagePromises.set(language, highlighter.loadLanguage(bundledLanguages[language]).then(() => undefined));
+      }
+      await loadedLanguagePromises.get(language);
+    };
 
     const md = new MarkdownIt({
       html: true,
@@ -457,6 +458,13 @@ export async function renderDynamicMarkdown(source: string, customThemes: Array<
       safeLanguage + '">' + safeLanguage + '</span><button type="button" class="copy-btn" aria-label="复制代码">⧉</button></div>' +
       highlighted + "</figure></div>";
   };
+
+  // Preload only grammars actually referenced by this article.
+  for (const token of tokens) {
+    if (token.type !== "fence") continue;
+    const rawLanguage = token.info.trim().split(/\s+/)[0];
+    await ensureLanguageLoaded(normalizeLanguage(rawLanguage)).catch(() => undefined);
+  }
 
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
