@@ -55,6 +55,7 @@ body{background:radial-gradient(ellipse at 12% 0%,color-mix(in oklab,var(--prima
 <div class="field full"><label>文章正文</label>
 <div class="tiptap-shell" id="tiptapShell">
   <div class="tiptap-toolbar" role="toolbar" aria-label="文章编辑工具">
+    <button type="button" data-cmd="undo" title="撤销（Ctrl+Z）">↶ 撤销</button><button type="button" data-cmd="redo" title="重做（Ctrl+Y）">↷ 前进</button>
     <select id="tipHeading" aria-label="标题级别"><option value="p">正文</option><option value="h1">标题 1</option><option value="h2">标题 2</option><option value="h3">标题 3</option></select>
     <button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="strike"><s>S</s></button>
     <button type="button" data-cmd="bullet">无序列表</button><button type="button" data-cmd="ordered">有序列表</button><button type="button" data-cmd="blockquote">引用</button><button type="button" data-cmd="inlineCode"><code>行内代码</code></button><button type="button" data-cmd="code">代码块</button><button type="button" data-cmd="table">表格</button><button type="button" data-cmd="link">链接</button>
@@ -156,7 +157,8 @@ $("videoInsert").addEventListener("click",async()=>{const embed=buildVideoEmbed(
 $("tipHeading").addEventListener("change",e=>{if(!tiptapInstance)return;const v=e.target.value;const chain=tiptapInstance.editor.chain().focus();if(v==="p")chain.setParagraph().run();else chain.setHeading({level:Number(v.slice(1))}).run()});
 document.querySelectorAll("[data-cmd]").forEach(btn=>btn.addEventListener("click",async()=>{
  const ed=await ensureTiptap(), chain=ed.editor.chain().focus(), cmd=btn.dataset.cmd;
- if(cmd==="bold")chain.toggleBold().run();else if(cmd==="italic")chain.toggleItalic().run();else if(cmd==="underline")chain.toggleUnderline().run();else if(cmd==="strike")chain.toggleStrike().run();
+ if(cmd==="undo")chain.undo().run();else if(cmd==="redo")chain.redo().run();
+ else if(cmd==="bold")chain.toggleBold().run();else if(cmd==="italic")chain.toggleItalic().run();else if(cmd==="underline")chain.toggleUnderline().run();else if(cmd==="strike")chain.toggleStrike().run();
  else if(cmd==="bullet")chain.toggleBulletList().run();else if(cmd==="ordered")chain.toggleOrderedList().run();else if(cmd==="blockquote")chain.toggleBlockquote().run();else if(cmd==="inlineCode")chain.toggleCode().run();else if(cmd==="code")chain.toggleCodeBlock().run();
  else if(cmd==="table")chain.insertTable({rows:3,cols:3,withHeaderRow:true}).run();
  else if(cmd==="link"){const href=prompt("请输入链接地址","https://");if(href)chain.extendMarkRange("link").setLink({href}).run()}
