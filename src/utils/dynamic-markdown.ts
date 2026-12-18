@@ -378,7 +378,7 @@ async function renderExpressiveCode(token: any, fallback: (token: any) => string
       .join("\\n");
     const css = [runtime.baseStyles, runtime.themeStyles, blockStyles].filter(Boolean).join("\\n");
     const html = runtime.toHtml(rendered.renderedGroupAst);
-    return (css ? '<style data-expressive-code-styles>' + css + '</style>' : "") + html;
+    return { html, css };
   } catch (error) {
     console.error("Expressive Code render failed; using Shiki fallback:", error);
     return fallback(token);
@@ -397,7 +397,7 @@ export async function renderDynamicMarkdown(source: string) {
     )
     .replace(/src=["']\/\/player\.bilibili\.com/gi, 'src="https://player.bilibili.com');
 
-  const env: { headings?: Heading[]; slugCounts?: Map<string, number>; katexFragments?: string[] } = {};
+  const env: { headings?: Heading[]; slugCounts?: Map<string, number>; katexFragments?: string[]; expressiveCss?: string } = {};
   const tokens = md.parse(normalized, env);
 
   const fallbackFence = (token: any) => {
@@ -421,11 +421,12 @@ export async function renderDynamicMarkdown(source: string) {
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
     if (token.type !== "fence") continue;
-    const html = await renderExpressiveCode(token, fallbackFence);
+    const renderedCode = await renderExpressiveCode(token, fallbackFence);
+    if (renderedCode.css) env.expressiveCss = renderedCode.css;
     token.type = "html_block";
     token.tag = "";
     token.nesting = 0;
-    token.content = html + "\\n";
+    token.content = renderedCode.html + "\\n";
     token.info = "";
     token.block = true;
   }
@@ -440,5 +441,8 @@ export async function renderDynamicMarkdown(source: string) {
     /<(?:span|div)\b(?=[^>]*data-katex-fragment="(\d+)")[^>]*>\s*<\/(?:span|div)>/g,
     (_match: string, id: string) => env.katexFragments?.[Number(id)] || ""
   );
-  return { code, metadata: { headings: env.headings || [] } };
+  const codeWithStyles = env.expressiveCss
+    ? code + '<style data-expressive-code-styles>' + env.expressiveCss + '</style>'
+    : code;
+  return { code: codeWithStyles, metadata: { headings: env.headings || [] } };
 }
