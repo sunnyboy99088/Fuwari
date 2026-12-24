@@ -50,7 +50,7 @@ async function getVideoCover(content: string): Promise<string> {
       return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : "";
     }
     if (host === "player.bilibili.com" || host === "bilibili.com" || host.endsWith(".bilibili.com")) {
-      const bvid = url.searchParams.get("bvid") || url.pathname.match(/\\/video\\/(BV[\\w]+)/i)?.[1];
+      const bvid = url.searchParams.get("bvid") || url.pathname.match(/\/video\/(BV[\w]+)/i)?.[1];
       if (!bvid) return "";
       // Bilibili may return an http:// image URL; normalize it because modern browsers
       // and some image proxies reject mixed-content thumbnails.
