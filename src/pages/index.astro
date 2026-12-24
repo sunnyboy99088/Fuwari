@@ -65,8 +65,8 @@ async function getVideoCover(content: string): Promise<string> {
         if (response.ok) {
           const payload = await response.json() as { code?: number; data?: { pic?: string } };
           const pic = payload.data?.pic?.trim();
-          if ((payload.code === undefined || payload.code === 0) && pic && /^https?:\\/\\//i.test(pic)) {
-            return pic.replace(/^http:\\/\\//i, "https://");
+          if ((payload.code === undefined || payload.code === 0) && pic && /^https?:\/\//i.test(pic)) {
+            return pic.replace(/^http:\/\//i, "https://");
           }
         }
       } catch {}
@@ -80,7 +80,7 @@ async function getVideoCover(content: string): Promise<string> {
           const html = await pageResponse.text();
           const ogImage = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1]
             || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1];
-          if (ogImage && /^https?:\\/\\//i.test(ogImage)) return ogImage.replace(/&amp;/g, "&").replace(/^http:\\/\\//i, "https://");
+          if (ogImage && /^https?:\/\//i.test(ogImage)) return ogImage.replace(/&amp;/g, "&").replace(/^http:\/\//i, "https://");
         }
       } catch {}
     }
