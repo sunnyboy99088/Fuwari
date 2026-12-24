@@ -83,6 +83,19 @@ async function getVideoCover(content: string): Promise<string> {
           if (ogImage && /^https?:\/\//i.test(ogImage)) return ogImage.replace(/&amp;/g, "&").replace(/^http:\/\//i, "https://");
         }
       } catch {}
+      // Last-resort metadata provider: Bilibili may reject requests from Cloudflare
+      // datacenter IPs, while its public page/API is still reachable through this service.
+      try {
+        const fallbackResponse = await fetch(`https://api.szfx.top/bilibili/api.php?bv=${encodeURIComponent(bvid)}`, {
+          headers: { accept: "application/json" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (fallbackResponse.ok) {
+          const fallbackPayload = await fallbackResponse.json() as { code?: string | number; cover?: string };
+          const cover = fallbackPayload.cover?.trim();
+          if (cover && /^https?:\/\//i.test(cover)) return cover.replace(/^http:\/\//i, "https://");
+        }
+      } catch {}
     }
   } catch {}
   return "";
