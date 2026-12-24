@@ -34,7 +34,7 @@ async function getVideoCover(content: string): Promise<string> {
   const iframe = source.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/i)?.[1];
   const directLink = source.match(/(?:https?:)?\/\/(?:www\.)?bilibili\.com\/video\/(BV[\w]+)/i)?.[0];
   const bareBvid = source.match(/\b(BV[\w]{8,})\b/i)?.[1];
-  const candidate = iframe || directLink || (bareBvid ? \`https://www.bilibili.com/video/\${bareBvid}\` : source.match(/https?:\/\/[^\s"'<>]+/i)?.[0]) || "";
+  const candidate = iframe || directLink || (bareBvid ? "https://www.bilibili.com/video/" + bareBvid : source.match(/https?:\/\/[^\s"'<>]+/i)?.[0]) || "";
   if (!candidate) return "";
   try {
     const normalizedCandidate = candidate.startsWith("//") ? `https:${candidate}` : candidate;
