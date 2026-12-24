@@ -50,16 +50,37 @@ async function getVideoCover(content: string): Promise<string> {
       return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : "";
     }
     if (host === "player.bilibili.com" || host === "bilibili.com" || host.endsWith(".bilibili.com")) {
-      const bvid = url.searchParams.get("bvid") || url.pathname.match(/\/video\/(BV[\w]+)/i)?.[1];
+      const bvid = url.searchParams.get("bvid") || url.pathname.match(/\\/video\\/(BV[\\w]+)/i)?.[1];
       if (!bvid) return "";
+      // Bilibili may return an http:// image URL; normalize it because modern browsers
+      // and some image proxies reject mixed-content thumbnails.
       try {
         const response = await fetch(`https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`, {
-          headers: { "user-agent": "Mozilla/5.0" },
-          signal: AbortSignal.timeout(2500),
+          headers: {
+            accept: "application/json",
+            referer: "https://www.bilibili.com/",
+          },
+          signal: AbortSignal.timeout(8000),
         });
         if (response.ok) {
-          const payload = await response.json() as { data?: { pic?: string } };
-          if (payload.data?.pic && /^https:\/\//i.test(payload.data.pic)) return payload.data.pic;
+          const payload = await response.json() as { code?: number; data?: { pic?: string } };
+          const pic = payload.data?.pic?.trim();
+          if ((payload.code === undefined || payload.code === 0) && pic && /^https?:\\/\\//i.test(pic)) {
+            return pic.replace(/^http:\\/\\//i, "https://");
+          }
+        }
+      } catch {}
+      // Fallback: read the Open Graph thumbnail from the public video page.
+      try {
+        const pageResponse = await fetch(`https://www.bilibili.com/video/${encodeURIComponent(bvid)}`, {
+          headers: { accept: "text/html", referer: "https://www.bilibili.com/" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (pageResponse.ok) {
+          const html = await pageResponse.text();
+          const ogImage = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1]
+            || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1];
+          if (ogImage && /^https?:\\/\\//i.test(ogImage)) return ogImage.replace(/&amp;/g, "&").replace(/^http:\\/\\//i, "https://");
         }
       } catch {}
     }
