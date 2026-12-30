@@ -3,6 +3,7 @@ import Pagination from "../components/control/Pagination.astro";
 import PostPage from "../components/PostPage.astro";
 import { PAGE_SIZE } from "../constants/constants";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
+import { getReadingStats } from "../utils/reading-stats";
 
 export const prerender = false;
 
@@ -131,10 +132,13 @@ const data = (rows.results ?? []).map((row) => {
     const parsed = JSON.parse(row.tags_json || "[]");
     if (Array.isArray(parsed)) tags = parsed.filter((tag): tag is string => typeof tag === "string");
   } catch {}
+  const stats = getReadingStats(row.content_markdown || "");
   const published = new Date(row.published_at.replace(" ", "T") + (row.published_at.includes("Z") ? "" : "Z"));
   const updated = new Date(row.updated_at.replace(" ", "T") + (row.updated_at.includes("Z") ? "" : "Z"));
   return {
     slug: row.slug,
+    words: stats.words,
+    minutes: stats.minutes,
     isPinned: Number(row.is_pinned || 0) === 1,
     isFeatured: Number(row.is_featured || 0) === 1,
     data: {
