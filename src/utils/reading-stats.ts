@@ -31,9 +31,9 @@ export async function getVideoDurationSeconds(source: string): Promise<number> {
   const seen = new Set<string>();
 
   // Native video tags can provide an explicit duration in seconds or HH:MM:SS.
-  for (const match of content.matchAll(/<video\\b[^>]*>/gi)) {
+  for (const match of content.matchAll(/<video\b[^>]*>/gi)) {
     const tag = match[0];
-    const raw = tag.match(/\\b(?:data-duration|duration)\\s*=\\s*["']([^"']+)["']/i)?.[1];
+    const raw = tag.match(/\b(?:data-duration|duration)\s*=\s*["']([^"']+)["']/i)?.[1];
     if (!raw) continue;
     const parts = raw.split(":").map(Number);
     if (parts.length && parts.every(Number.isFinite)) {
@@ -43,7 +43,7 @@ export async function getVideoDurationSeconds(source: string): Promise<number> {
   }
 
   // Bilibili's public view API exposes the actual duration in seconds.
-  const bvids = content.match(/\\bBV[0-9A-Za-z]{10}\\b/g) || [];
+  const bvids = content.match(/\bBV[0-9A-Za-z]{10}\b/g) || [];
   for (const bvid of bvids) {
     if (seen.has(bvid)) continue;
     seen.add(bvid);
