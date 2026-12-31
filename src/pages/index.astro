@@ -3,7 +3,7 @@ import Pagination from "../components/control/Pagination.astro";
 import PostPage from "../components/PostPage.astro";
 import { PAGE_SIZE } from "../constants/constants";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
-import { getReadingStats } from "../utils/reading-stats";
+import { getReadingStats, getVideoDurationSeconds } from "../utils/reading-stats";
 
 export const prerender = false;
 
@@ -156,7 +156,10 @@ const data = (rows.results ?? []).map((row) => {
 });
 
 await Promise.all(data.map(async (item, index) => {
-  if (!item.data.image) item.data.image = await getVideoCover(rows.results?.[index]?.content_markdown || "");
+  const content = rows.results?.[index]?.content_markdown || "";
+  const videoSeconds = await getVideoDurationSeconds(content);
+  item.minutes = getReadingStats(content, videoSeconds).minutes;
+  if (!item.data.image) item.data.image = await getVideoCover(content);
 }));
 
 const page = {
