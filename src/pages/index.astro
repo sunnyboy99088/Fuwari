@@ -32,15 +32,24 @@ async function getVideoCover(content: string): Promise<string> {
   const poster = videoTag.match(/\bposter\s*=\s*["']([^"']+)["']/i)?.[1];
   if (poster && /^https?:\/\//i.test(poster)) return poster;
 
-  const iframe = source.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/i)?.[1];
-  const directLink = source.match(/(?:https?:)?\/\/(?:www\.)?bilibili\.com\/video\/(BV[\w]+)/i)?.[0];
-  const bareBvid = source.match(/\b(BV[\w]{8,})\b/i)?.[1];
-  const candidate = iframe || directLink || (bareBvid ? "https://www.bilibili.com/video/" + bareBvid : source.match(/https?:\/\/[^\s"'<>]+/i)?.[0]) || "";
+  const iframeSources = [...source.matchAll(/<iframe\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["'][^>]*>/gi)].map((m) => m[1]);
+  const links = [...source.matchAll(/(?:https?:)?\\/\\/[^\\s"'<>]+/gi)].map((m) => m[0].replace(/[),.;，。]+$/, ""));
+  const bareBvid = source.match(/\\b(BV[\\w]{8,})\\b/i)?.[1];
+  const candidates = [...iframeSources, ...links, ...(bareBvid ? ["https://www.bilibili.com/video/" + bareBvid] : [])];
+  // Prefer a recognized video URL over unrelated links elsewhere in the article.
+  const candidate = candidates.find((value) => {
+    try {
+      const parsed = new URL((value.startsWith("//") ? `https:${value}` : value).replace(/&amp;/g, "&"));
+      const candidateHost = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+      return candidateHost === "youtu.be" || candidateHost === "youtube.com" || candidateHost === "m.youtube.com" ||
+        candidateHost === "youtube-nocookie.com" || candidateHost === "bilibili.com" || candidateHost.endsWith(".bilibili.com");
+    } catch { return false; }
+  }) || "";
   if (!candidate) return "";
   try {
     const normalizedCandidate = candidate.startsWith("//") ? `https:${candidate}` : candidate;
     const url = new URL(normalizedCandidate.replace(/&amp;/g, "&"));
-    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
     if (host === "youtube.com" || host === "youtube-nocookie.com" || host === "m.youtube.com") {
       const id = url.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{6,})/)?.[1]
         || (url.pathname === "/watch" ? url.searchParams.get("v") : null);
